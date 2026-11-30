@@ -286,17 +286,24 @@ export const supabaseData = {
 
       // A column missing from the profiles table (PGRST204) fails the whole
       // save, which used to drop the display name too. Retry without it so
-      // the remaining fields still save (applies to update and upsert paths);
-      // run database/add-break-start-time.sql to add the column.
-      const missingColumn = error?.code === 'PGRST204' &&
-        error.message?.match(/'([^']+)' column/)?.[1];
-      if (missingColumn && missingColumn in profileData) {
+      // the remaining fields still save (applies to update and upsert paths).
+      // Dropped columns are reported on the result as `_droppedColumns` so
+      // callers can warn the user; see database/add-break-start-time.sql.
+      const droppedColumns = [];
+      let remaining = profileData;
+      for (let i = 0; i < 5; i++) {
+        const missingColumn = error?.code === 'PGRST204' &&
+          error.message?.match(/'([^']+)' column/)?.[1];
+        if (!missingColumn || !(missingColumn in remaining)) break;
         console.warn(`[supabaseData] profiles.${missingColumn} missing; saving without it`);
-        const { [missingColumn]: _omit, ...rest } = profileData;
-        ({ data, error } = await runSave(rest));
+        droppedColumns.push(missingColumn);
+        const { [missingColumn]: _omit, ...rest } = remaining;
+        remaining = rest;
+        ({ data, error } = await runSave(remaining));
       }
 
       if (error) throw error;
+      if (data && droppedColumns.length) data._droppedColumns = droppedColumns;
       return data;
     } catch (error) {
       console.error('Error saving user profile:', error);

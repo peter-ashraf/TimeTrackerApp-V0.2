@@ -15,6 +15,10 @@ import AlertModal from "./AlertModal";
 import ConflictResolutionModal from "./ConflictResolutionModal";
 import { setSimpleEncryptedItem } from "../utils/simple-encryption";
 import { useUserPreferences } from "../context/UserPreferencesContext";
+import {
+  saveLocalWorkFields,
+  setWorkFieldsPending,
+} from "../utils/profilePrefs";
 import { notificationManager } from "../utils/notificationManager";
 import CustomSelect from "./CustomSelect";
 import { APP_ICONS, appIconHandoffUrl, getAppIcon, setAppIcon } from "../utils/appIcon";
@@ -1301,6 +1305,22 @@ function Settings() {
         employeeData.salary = parsedSalary;
       }
 
+      // Persist work fields locally first and mark them as not yet confirmed
+      // in Supabase; the flag is cleared only after a confirmed cloud save.
+      const workFieldsChanged =
+        employeeTypeChanged ||
+        dailyHoursChanged ||
+        workDaysPerWeekChanged ||
+        monthlyHoursChanged ||
+        breakStartTimeChanged;
+      let workFieldsSaved = false;
+      let workFieldsDropped = [];
+      let workFieldsError = "";
+      if (workFieldsChanged && currentUser) {
+        saveLocalWorkFields(currentUser.id, employeeData);
+        setWorkFieldsPending(currentUser.id, true);
+      }
+
       // IMPORTANT: Save to database FIRST before updating local state
       // This prevents conflicts with TimeTrackerContext's auto-save useEffect
       // Set flag to prevent auto-save during manual name changes
@@ -1329,6 +1349,8 @@ function Settings() {
               break_start_time: breakStartTime,
             });
 
+            workFieldsSaved = !!savedProfile;
+            workFieldsDropped = savedProfile?._droppedColumns || [];
             if (!savedProfile) {
               displayNameCloudWarning =
                 "Your display name was saved on this device, but Supabase did not confirm the update. It will be retried next time the app loads.";
@@ -1342,6 +1364,7 @@ function Settings() {
               "[Settings] Failed to save display name to database:",
               error.message,
             );
+            workFieldsError = error.message || "unknown error";
             displayNameCloudWarning = `Your display name was saved on this device, but could not be saved to Supabase (${error.message || "unknown error"}). It will be retried next time the app loads.`;
           }
         } else {
@@ -1371,13 +1394,30 @@ function Settings() {
                 work_days_per_week: parsedWorkDaysPerWeek,
                 break_start_time: breakStartTime,
               });
+              workFieldsSaved = !!result;
+              workFieldsDropped = result?._droppedColumns || [];
             } catch (error) {
+              workFieldsError = error.message || "unknown error";
               console.error(
                 "[Settings] Failed to save employee settings to database:",
                 error,
               );
             }
           }
+        }
+      }
+
+      // Clear the pending flag only on a confirmed save with nothing dropped.
+      let workFieldsWarning = "";
+      if (workFieldsChanged && currentUser) {
+        if (workFieldsSaved && workFieldsDropped.length === 0) {
+          setWorkFieldsPending(currentUser.id, false);
+        } else if (workFieldsDropped.length > 0) {
+          workFieldsWarning = `${workFieldsDropped.includes("break_start_time") ? "Break Start Time" : "Some work settings"} could not be saved to Supabase: the profiles table has no column "${workFieldsDropped.join('", "')}". It is kept on this device only. Run database/add-break-start-time.sql in Supabase.`;
+        } else if (!displayNameCloudWarning) {
+          workFieldsWarning = workFieldsError
+            ? `Work settings (including Break Start Time) were saved on this device, but could not be saved to Supabase (${workFieldsError}). They will be retried next time the app loads.`
+            : "Work settings (including Break Start Time) were saved on this device, but Supabase did not confirm the update. They will be retried next time the app loads.";
         }
       }
 
@@ -1530,11 +1570,15 @@ function Settings() {
         summaryMessage += `\n\nWarning: ${displayNameCloudWarning}`;
       }
 
+      if (workFieldsWarning) {
+        summaryMessage += `\n\nWarning: ${workFieldsWarning}`;
+      }
+
       setConfirmModal({
         isOpen: true,
         title: "✓ Settings Saved",
         message: summaryMessage,
-        type: queue.length > 0 || leaveSettingsCloudWarning || displayNameCloudWarning ? "warning" : "success",
+        type: queue.length > 0 || leaveSettingsCloudWarning || displayNameCloudWarning || workFieldsWarning ? "warning" : "success",
         confirmText: "OK",
         showCancel: false,
         onConfirm: () => setConfirmModal((prev) => ({ ...prev, isOpen: false })),

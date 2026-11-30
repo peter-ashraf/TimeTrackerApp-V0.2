@@ -15,6 +15,15 @@ import {
 import { multiTabSync } from "../utils/multiTabSync";
 import cacheManager from "../utils/cacheManager";
 import { isRealName, resolveDisplayName } from "../utils/displayName";
+import {
+  DEFAULT_WORK_FIELDS,
+  resolveWorkFields,
+  toCloudWorkFields,
+  loadLocalWorkFields,
+  saveLocalWorkFields,
+  isWorkFieldsPending,
+  setWorkFieldsPending,
+} from "../utils/profilePrefs";
 
 const UserPreferencesContext = createContext();
 
@@ -124,15 +133,17 @@ export const UserPreferencesProvider = ({ children }) => {
   });
 
   // Employee Data
-  const [employee, setEmployee] = useState({
+  // Work fields start from the per-user local copy; defaults only apply when
+  // nothing is stored locally (the cloud value is merged in on load).
+  const [employee, setEmployee] = useState(() => ({
     name: "",
     salary: 0,
-    employeeType: "full-time",
-    dailyHours: 9,
-    monthlyHours: 187,
-    workDaysPerWeek: 5,
-    breakStartTime: "13:00",
-  });
+    ...DEFAULT_WORK_FIELDS,
+    ...resolveWorkFields({
+      cloudProfile: null,
+      local: currentUser?.id ? loadLocalWorkFields(currentUser.id) : null,
+    }).fields,
+  }));
 
   // Leave Settings
   const [leaveSettings, setLeaveSettings] = useState(DEFAULT_LEAVE_SETTINGS);
@@ -201,6 +212,10 @@ export const UserPreferencesProvider = ({ children }) => {
 
       setEmployee((prev) => ({
         ...prev,
+        ...resolveWorkFields({
+          cloudProfile: null,
+          local: loadLocalWorkFields(currentUser.id),
+        }).fields,
         name: initialName,
         salary: localSalary ?? 0,
       }));
@@ -314,17 +329,46 @@ export const UserPreferencesProvider = ({ children }) => {
                 localStorage.removeItem("displayNameCloudPending");
               }
 
+              // Work fields: non-null cloud value wins unless the local copy is
+              // pending (changed here, not yet confirmed in the cloud). A null
+              // cloud value never overwrites a local value.
+              const localWork = loadLocalWorkFields(currentUser.id);
+              const workPending = isWorkFieldsPending(currentUser.id);
+              const workResolved = resolveWorkFields({
+                cloudProfile: profileData,
+                local: localWork,
+                localPending: workPending,
+              });
+              // Don't persist pure defaults as if they were user data.
+              if (localWork || profileData.break_start_time != null || profileData.employee_type != null) {
+                saveLocalWorkFields(currentUser.id, workResolved.fields);
+              }
+              if (workResolved.pushToCloud) {
+                // Self-heal: write the local values (pending, or cloud was null).
+                supabaseData
+                  .saveUserProfile(
+                    currentUser.id,
+                    toCloudWorkFields(workResolved.fields),
+                  )
+                  .then((saved) => {
+                    if (saved && !saved._droppedColumns?.length) {
+                      setWorkFieldsPending(currentUser.id, false);
+                    }
+                  })
+                  .catch((err) =>
+                    console.warn("Work fields self-heal failed:", err?.message),
+                  );
+              } else {
+                setWorkFieldsPending(currentUser.id, false);
+              }
+
               setEmployee((prev) => ({
                 ...prev,
                 // Don't overwrite local name if user just changed it
                 name: recentlyChanged
                   ? prev.name
                   : (resolved.name || (isRealName(prev.name, currentUser.username) ? prev.name : "")),
-                employeeType: profileData.employee_type ?? "full-time",
-                dailyHours: profileData.daily_hours ?? 9,
-                monthlyHours: profileData.monthly_hours ?? 187,
-                workDaysPerWeek: profileData.work_days_per_week ?? 5,
-                breakStartTime: profileData.break_start_time ?? "13:00",
+                ...workResolved.fields,
               }));
             }
 
@@ -463,29 +507,12 @@ export const UserPreferencesProvider = ({ children }) => {
   useEffect(() => {
     if (!currentUser || !isInitialSyncCompleted.current || isPullingPreferencesRef.current) return;
 
-    const saveEmployeeData = async () => {
-      // Save salary to encrypted localStorage immediately
-      const salaryKey = `salary_${currentUser.id}`;
-      setSimpleEncryptedItem(salaryKey, employee.salary, currentUser.username);
-
-      try {
-        // Only save employee type fields to Supabase - NEVER save full_name automatically!
-        // full_name should only be updated when user explicitly changes it in Settings
-        await supabaseData.saveUserProfile(currentUser.id, {
-          // ❌ CRITICAL: Never save full_name automatically - it overwrites database!
-          // full_name: employee.name, // REMOVED - this was overwriting the database!
-          employee_type: employee.employeeType,
-          daily_hours: employee.dailyHours,
-          monthly_hours: employee.monthlyHours,
-          work_days_per_week: employee.workDaysPerWeek,
-          break_start_time: employee.breakStartTime,
-        });
-      } catch (error) {
-        console.error("Failed to save employee data:", error);
-      }
-    };
-
-    saveEmployeeData();
+    // Local-only: salary is stored encrypted on this device. Profile work
+    // fields (incl. break start time) are NEVER written to Supabase from here;
+    // that only happens from Settings, the pending self-heal on load, and
+    // the explicit "Sync to Cloud" push.
+    const salaryKey = `salary_${currentUser.id}`;
+    setSimpleEncryptedItem(salaryKey, employee.salary, currentUser.username);
     multiTabSync.notifyDataChange("employee", employee, currentUser.username);
   }, [employee, currentUser]);
 
@@ -650,6 +677,7 @@ export const UserPreferencesProvider = ({ children }) => {
         dailyHours: 9,
         monthlyHours: 187,
         workDaysPerWeek: 5,
+        breakStartTime: DEFAULT_WORK_FIELDS.breakStartTime,
       });
       setLeaveSettings(DEFAULT_LEAVE_SETTINGS);
       isInitialSyncCompleted.current = false;
@@ -668,11 +696,7 @@ export const UserPreferencesProvider = ({ children }) => {
       await Promise.all([
         supabaseData.saveUserProfile(currentUser.id, {
           full_name: emp.name || undefined,
-          employee_type: emp.employeeType,
-          daily_hours: emp.dailyHours,
-          monthly_hours: emp.monthlyHours,
-          work_days_per_week: emp.workDaysPerWeek,
-          break_start_time: emp.breakStartTime,
+          ...toCloudWorkFields(emp),
         }),
         supabaseData.saveLeaveSettings(currentUser.id, {
           annual_vacation: leave.annualVacation,
@@ -690,6 +714,8 @@ export const UserPreferencesProvider = ({ children }) => {
           timezone: rem.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
         }),
       ]);
+      saveLocalWorkFields(currentUser.id, emp);
+      setWorkFieldsPending(currentUser.id, false);
       return { success: true };
     } catch (error) {
       console.error("Failed to push preferences to cloud:", error);
@@ -711,17 +737,30 @@ export const UserPreferencesProvider = ({ children }) => {
       ]);
 
       if (profileData) {
-        if (profileData.full_name) {
-          localStorage.setItem("userDisplayName", profileData.full_name);
+        // Same display-name rules as load: never adopt the login username.
+        const resolvedName = resolveDisplayName({
+          cloudName: profileData.full_name,
+          localName: localStorage.getItem("userDisplayName"),
+          username: currentUser.username,
+          localPending:
+            localStorage.getItem("displayNameCloudPending") === "true",
+        });
+        if (resolvedName.name) {
+          localStorage.setItem("userDisplayName", resolvedName.name);
         }
+        // Explicit pull: non-null cloud values win; null never overwrites local.
+        const workPulled = resolveWorkFields({
+          cloudProfile: profileData,
+          local: employeeRef.current,
+        }).fields;
+        saveLocalWorkFields(currentUser.id, workPulled);
+        setWorkFieldsPending(currentUser.id, false);
         setEmployee((prev) => ({
           ...prev,
-          name: profileData.full_name ?? prev.name,
-          employeeType: profileData.employee_type ?? prev.employeeType,
-          dailyHours: profileData.daily_hours ?? prev.dailyHours,
-          monthlyHours: profileData.monthly_hours ?? prev.monthlyHours,
-          workDaysPerWeek: profileData.work_days_per_week ?? prev.workDaysPerWeek,
-          breakStartTime: profileData.break_start_time ?? prev.breakStartTime,
+          name:
+            resolvedName.name ||
+            (isRealName(prev.name, currentUser.username) ? prev.name : ""),
+          ...workPulled,
         }));
       }
 
