@@ -192,7 +192,7 @@ export const supabaseData = {
             .from('profiles')
             .select('username, email')
             .eq('id', userId)
-            .single();
+            .maybeSingle();
 
           username = username || existingProfile?.username || userId;
           email = email || existingProfile?.email || `${userId}@example.com`;
@@ -202,15 +202,18 @@ export const supabaseData = {
         }
       }
 
+      // Upsert on id so a missing profiles row is created instead of the
+      // update silently matching 0 rows (which made display-name saves fail).
+      // Only the supplied columns are written when the row already exists.
       const runUpdate = (fields) => supabaseClient
         .from('profiles')
-        .update({
+        .upsert({
+          id: userId,
           username,
           email,
           ...fields,
           updated_at: new Date().toISOString()
-        })
-        .eq('id', userId)
+        }, { onConflict: 'id' })
         .select()
         .single();
 

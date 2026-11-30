@@ -85,3 +85,9 @@
 .btn-danger:hover {
   background: #cc0000;
 }
+
+/* Result/confirm dialogs must always sit above any bottom sheet that is
+   still animating closed (Settings sheets share z-index 999999 !important). */
+body .bento-modal-overlay.confirm-modal-overlay {
+  z-index: 1000001 !important;
+}
