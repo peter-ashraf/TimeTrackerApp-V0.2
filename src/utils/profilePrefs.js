@@ -48,9 +48,11 @@ const FIELD_SPECS = {
 };
 
 // Resolve all work fields from a cloud profile row and the local copy.
-// Returns { fields, pushToCloud } where pushToCloud means the local copy should be written to Supabase.
+// Returns { fields, pushToCloud, sources } where pushToCloud means the local copy should be
+// written to Supabase and sources maps each field to 'cloud' | 'local' | 'default'.
 export const resolveWorkFields = ({ cloudProfile, local, localPending = false }) => {
   const fields = {};
+  const sources = {};
   let pushToCloud = false;
   for (const key of WORK_FIELD_KEYS) {
     const spec = FIELD_SPECS[key];
@@ -62,10 +64,21 @@ export const resolveWorkFields = ({ cloudProfile, local, localPending = false })
       normalize: spec.normalize,
     });
     fields[key] = r.value;
+    sources[key] = r.source;
     if (r.pushToCloud) pushToCloud = true;
   }
-  return { fields, pushToCloud };
+  return { fields, pushToCloud, sources };
 };
+
+// True when at least one field came from real data (cloud or the local copy),
+// i.e. the resolved set is worth persisting locally. Pure defaults are not.
+export const hasRealWorkFields = (resolved) =>
+  Object.values(resolved?.sources || {}).some((s) => s === 'cloud' || s === 'local');
+
+// A profile save is confirmed only when Supabase returned the row and no
+// column was dropped (e.g. break_start_time missing from the table).
+export const isProfileSaveConfirmed = (saved) =>
+  Boolean(saved) && !(Array.isArray(saved._droppedColumns) && saved._droppedColumns.length > 0);
 
 export const toCloudWorkFields = (f) => ({
   employee_type: f.employeeType,

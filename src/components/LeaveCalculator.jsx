@@ -69,7 +69,9 @@ const SheetCloseOrb = () => {
 };
 
 const LeaveCalculator = ({ selectedDate, onClose }) => {
-  const { entries, employee, getCurrentPeriod, calculateOvertimeDetails } = useTimeTracker();
+  const { entries, employee, getCurrentPeriod, calculateOvertimeDetails, breakStartTime } = useTimeTracker();
+  // Normalized "HH:MM" from context, so a Settings change applies at once.
+  const breakStart = breakStartTime || '13:00';
 
   // Calculator mode: 'forward' (check-in + leave time -> balance) or 'reverse' (overtime -> leave time)
   const [calcMode, setCalcMode] = useState('forward');
@@ -107,8 +109,8 @@ const LeaveCalculator = ({ selectedDate, onClose }) => {
   }, []);
 
   const allowedBreakStartMins = useMemo(
-    () => (employee?.breakStartTime ? timeToMinutes(employee.breakStartTime) : 13 * 60),
-    [employee?.breakStartTime, timeToMinutes],
+    () => timeToMinutes(breakStart),
+    [breakStart, timeToMinutes],
   );
   const allowedBreakEndMins = useMemo(() => allowedBreakStartMins + 30, [allowedBreakStartMins]);
 
@@ -332,7 +334,7 @@ const LeaveCalculator = ({ selectedDate, onClose }) => {
     );
     if (isComplete) {
       const existingWorkMinutes = Math.round(
-        calculateHoursWorkedFromIntervals(existingIntervals, employee?.breakStartTime || '13:00') * 60,
+        calculateHoursWorkedFromIntervals(existingIntervals, breakStart) * 60,
       );
       const rawOldDayContribution = existingWorkMinutes - requiredDailyMinutes;
       oldDayContributionMinutes = rawOldDayContribution > 0 ? rawOldDayContribution * factor : rawOldDayContribution;
@@ -438,6 +440,7 @@ const LeaveCalculator = ({ selectedDate, onClose }) => {
     selectedDate,
     entries,
     employee,
+    breakStart,
     timeToMinutes,
     minutesToTime,
   ]);
@@ -799,7 +802,7 @@ const LeaveCalculator = ({ selectedDate, onClose }) => {
               </div>
 
               <p className="ios-break-note">
-                Breaks strictly within {employee?.breakStartTime || '13:00'}–
+                Breaks strictly within {breakStart}–
                 {allowedBreakEndMins ? minutesToTime(allowedBreakEndMins).substring(0, 5) : '13:30'} (30m) aren&apos;t deducted.
               </p>
             </div>

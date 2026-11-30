@@ -58,3 +58,27 @@ test('local storage round trip and pending flag', () => {
   setWorkFieldsPending('u1', false, s);
   assert.equal(isWorkFieldsPending('u1', s), false);
 });
+
+test('resolveWorkFields reports sources; hasRealWorkFields ignores pure defaults', async () => {
+  const { resolveWorkFields, hasRealWorkFields } = await import('../src/utils/profilePrefs.js');
+  const defaults = resolveWorkFields({ cloudProfile: { employee_type: null, break_start_time: null }, local: null });
+  assert.equal(defaults.sources.breakStartTime, 'default');
+  assert.equal(hasRealWorkFields(defaults), false);
+  // Only daily_hours came from the cloud: still worth persisting locally.
+  const partial = resolveWorkFields({ cloudProfile: { employee_type: null, break_start_time: null, daily_hours: 8 }, local: null });
+  assert.equal(partial.sources.dailyHours, 'cloud');
+  assert.equal(partial.fields.dailyHours, 8);
+  assert.equal(hasRealWorkFields(partial), true);
+  const fromLocal = resolveWorkFields({ cloudProfile: null, local: { breakStartTime: '13:30' } });
+  assert.equal(fromLocal.sources.breakStartTime, 'local');
+  assert.equal(hasRealWorkFields(fromLocal), true);
+});
+
+test('isProfileSaveConfirmed', async () => {
+  const { isProfileSaveConfirmed } = await import('../src/utils/profilePrefs.js');
+  assert.equal(isProfileSaveConfirmed(null), false);
+  assert.equal(isProfileSaveConfirmed(undefined), false);
+  assert.equal(isProfileSaveConfirmed({ id: 'u' }), true);
+  assert.equal(isProfileSaveConfirmed({ id: 'u', _droppedColumns: [] }), true);
+  assert.equal(isProfileSaveConfirmed({ id: 'u', _droppedColumns: ['break_start_time'] }), false);
+});

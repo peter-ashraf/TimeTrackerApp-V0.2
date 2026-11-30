@@ -23,6 +23,8 @@ import {
   saveLocalWorkFields,
   isWorkFieldsPending,
   setWorkFieldsPending,
+  hasRealWorkFields,
+  isProfileSaveConfirmed,
 } from "../utils/profilePrefs";
 
 const UserPreferencesContext = createContext();
@@ -354,8 +356,9 @@ export const UserPreferencesProvider = ({ children }) => {
                 local: localWork,
                 localPending: workPending,
               });
-              // Don't persist pure defaults as if they were user data.
-              if (localWork || profileData.break_start_time != null || profileData.employee_type != null) {
+              // Persist whenever any field came from the cloud or the local
+              // copy; only an all-defaults result is not stored as user data.
+              if (hasRealWorkFields(workResolved)) {
                 saveLocalWorkFields(currentUser.id, workResolved.fields);
               }
               if (workResolved.pushToCloud) {
@@ -366,7 +369,7 @@ export const UserPreferencesProvider = ({ children }) => {
                     toCloudWorkFields(workResolved.fields),
                   )
                   .then((saved) => {
-                    if (saved && !saved._droppedColumns?.length) {
+                    if (isProfileSaveConfirmed(saved)) {
                       setWorkFieldsPending(currentUser.id, false);
                     } else {
                       console.warn(
@@ -724,8 +727,12 @@ export const UserPreferencesProvider = ({ children }) => {
     const leave = normalizeLeaveSettings(leaveSettingsRef.current);
     const rem = reminderSettingsRef.current;
 
+    // Keep the local copy current and pending until Supabase confirms it.
+    saveLocalWorkFields(currentUser.id, emp);
+    setWorkFieldsPending(currentUser.id, true);
+
     try {
-      await Promise.all([
+      const [savedProfile] = await Promise.all([
         supabaseData.saveUserProfile(currentUser.id, {
           full_name: emp.name || undefined,
           ...toCloudWorkFields(emp),
@@ -746,7 +753,15 @@ export const UserPreferencesProvider = ({ children }) => {
           timezone: rem.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
         }),
       ]);
-      saveLocalWorkFields(currentUser.id, emp);
+      if (!isProfileSaveConfirmed(savedProfile)) {
+        // null result or dropped columns: the work fields are not in the
+        // cloud yet, so leave the pending flag set for the load self-heal.
+        return {
+          success: false,
+          reason: savedProfile ? "dropped_columns" : "profile_not_confirmed",
+          droppedColumns: savedProfile?._droppedColumns || [],
+        };
+      }
       setWorkFieldsPending(currentUser.id, false);
       return { success: true };
     } catch (error) {

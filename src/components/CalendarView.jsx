@@ -5,9 +5,12 @@ import './bento-calendar.css';
 import { isWorkedDay, typeColor } from '../utils/entryType';
 import { parseIntervals } from '../utils/timeEntrySyncPlanner';
 import { calculateHoursWorkedFromIntervals } from '../hooks/useCalculations';
+import { useTimeTracker } from '../context/TimeTrackerContext';
 
 function CalendarView({ entries, onDateClick, onEntryClick }) {
   const [value, onChange] = useState(new Date());
+  // Same break window as the rest of the app (Settings > Daily Break Start).
+  const { breakStartTime } = useTimeTracker();
 
   // Create a map of dates to entries for quick lookup
   const entriesByDate = useMemo(() => {
@@ -53,7 +56,7 @@ function CalendarView({ entries, onDateClick, onEntryClick }) {
         return 'Tracking…';
       }
       if (intervals.every(i => i.in && i.out)) {
-        const hours = calculateHoursWorkedFromIntervals(intervals);
+        const hours = calculateHoursWorkedFromIntervals(intervals, breakStartTime || '13:00');
         return `${hours.toFixed(2)}h`;
       }
       return entry.hoursWorked ? `${parseFloat(entry.hoursWorked).toFixed(2)}h` : '0.00h';
