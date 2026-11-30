@@ -3,6 +3,8 @@ import React, { useState } from 'react';
 import { useTimeTracker } from '../context/TimeTrackerContext';
 
 import ModalShell from './ModalShell';
+import { useSupabaseAuth } from '../context/SupabaseAuthContext';
+import { getDisplayName } from '../utils/displayName';
 import CustomSelect from './CustomSelect';
 
 import * as XLSX from 'xlsx';
@@ -41,6 +43,10 @@ function ExportModal({ onClose }) {
     setConfirmModal
 
   } = useTimeTracker();
+
+  const { currentUser } = useSupabaseAuth();
+  const displayName = getDisplayName(employee, currentUser);
+  const exportEmployee = { ...employee, name: displayName || '' };
 
 
 
@@ -911,13 +917,13 @@ function ExportModal({ onClose }) {
           const chartElements = document.querySelectorAll('.chart-container, .analytics-chart');
           filename = await generatePDFWithCharts(Array.from(chartElements), data.data, {
             title: data.template.name,
-            employee,
+            employee: exportEmployee,
             period: selectedPeriod
           });
         } else {
           filename = await generatePDFReport(data.data, {
             title: data.template.name,
-            employee,
+            employee: exportEmployee,
             period: selectedPeriod
           });
         }
@@ -1092,7 +1098,7 @@ function ExportModal({ onClose }) {
         {/* Employee Info Preview */}
         <div className="export-preview-box">
         <strong><i className="fa-solid fa-user" aria-hidden="true"></i> Employee</strong>
-        <span>{employee.name || 'Not set'}</span>
+        <span>{displayName || 'Not set'}</span>
       </div>
 
       {/* Export Mode Selection */}

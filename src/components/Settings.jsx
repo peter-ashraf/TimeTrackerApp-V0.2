@@ -1290,7 +1290,7 @@ function Settings() {
 
       // Save all data (preserves unchanged values automatically, excludes salary if hidden)
       const employeeData = {
-        name: name,
+        name: name.trim(),
         employeeType: employeeType,
         dailyHours: parsedDailyHours,
         monthlyHours: parsedMonthlyHours,
@@ -1306,16 +1306,22 @@ function Settings() {
       // Set flag to prevent auto-save during manual name changes
       localStorage.setItem("manualNameChange", "true");
 
-      // NEW: Save display name to localStorage and DB when name changes
+      // Save display name: update the app immediately (state + localStorage),
+      // then push full_name to Supabase. A cloud failure is surfaced in the
+      // result modal and retried on next load (displayNameCloudPending).
+      let displayNameCloudWarning = "";
       if (nameChanged && name.trim()) {
-        localStorage.setItem("userDisplayName", name.trim());
+        const trimmedName = name.trim();
+        localStorage.setItem("userDisplayName", trimmedName);
         localStorage.setItem("userDisplayNameTimestamp", Date.now().toString());
+        localStorage.setItem("displayNameCloudPending", "true");
+        setEmployee((prev) => ({ ...prev, name: trimmedName }));
 
-        // Also save full_name to database when user explicitly changes it in Settings
         if (currentUser) {
           try {
             const savedProfile = await supabaseData.saveUserProfile(currentUser.id, {
-              full_name: name.trim(),
+              full_name: trimmedName,
+              username: currentUser.username,
               employee_type: employeeType,
               daily_hours: parsedDailyHours,
               monthly_hours: parsedMonthlyHours,
@@ -1324,30 +1330,29 @@ function Settings() {
             });
 
             if (!savedProfile) {
-              console.error(
-                "[Settings] Failed to save display name to database",
-              );
+              displayNameCloudWarning =
+                "Your display name was saved on this device, but Supabase did not confirm the update. It will be retried next time the app loads.";
             } else {
-              setEmployee((prev) => ({ ...prev, name: name.trim() }));
-
+              localStorage.removeItem("displayNameCloudPending");
               // Set flag to disable background sync permanently (until page refresh)
               localStorage.setItem("disableBackgroundSync", "true");
-              // Don't auto-remove - let user refresh page to reset
-
-              // Clear manual name change flag after save is complete
-              setTimeout(() => {
-                localStorage.removeItem("manualNameChange");
-              }, 1000);
             }
           } catch (error) {
             console.error(
               "[Settings] Failed to save display name to database:",
               error.message,
             );
+            displayNameCloudWarning = `Your display name was saved on this device, but could not be saved to Supabase (${error.message || "unknown error"}). It will be retried next time the app loads.`;
           }
         } else {
-          console.warn("[Settings] No currentUser, skipping DB save");
+          displayNameCloudWarning =
+            "Your display name was saved on this device only (not signed in to Supabase).";
         }
+
+        // Clear manual name change flag after save is complete
+        setTimeout(() => {
+          localStorage.removeItem("manualNameChange");
+        }, 1000);
       } else {
         // Only save employee type fields if name didn't change but other fields did
         if (
@@ -1521,11 +1526,15 @@ function Settings() {
         summaryMessage += `\n\nWarning: ${leaveSettingsCloudWarning}`;
       }
 
+      if (displayNameCloudWarning) {
+        summaryMessage += `\n\nWarning: ${displayNameCloudWarning}`;
+      }
+
       setConfirmModal({
         isOpen: true,
         title: "✓ Settings Saved",
         message: summaryMessage,
-        type: queue.length > 0 || leaveSettingsCloudWarning ? "warning" : "success",
+        type: queue.length > 0 || leaveSettingsCloudWarning || displayNameCloudWarning ? "warning" : "success",
         confirmText: "OK",
         showCancel: false,
         onConfirm: () => setConfirmModal((prev) => ({ ...prev, isOpen: false })),

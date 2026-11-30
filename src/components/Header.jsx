@@ -1,5 +1,6 @@
 import React, { useState, Suspense } from "react";
 import { useTimeTracker } from '../context/TimeTrackerContext';
+import { getDisplayName, getInitials } from '../utils/displayName';
 import { useSupabaseAuth } from "../context/SupabaseAuthContext";
 import OfflineIndicator from "./OfflineIndicator";
 import LogoutModal from "./LogoutModal";
@@ -102,8 +103,10 @@ function Header({ currentView, setCurrentView, isHeaderCollapsed, onRefresh, onS
     setShowSessionWarning(false);
   };
 
+  const displayName = getDisplayName(employee, currentUser);
+
   const getPageTitle = () => {
-    if (currentView === 'dashboard') return employee?.name ? `Hi, ${employee.name.split(' ')[0]}` : 'Dashboard';
+    if (currentView === 'dashboard') return displayName ? `Hi, ${displayName.split(' ')[0]}` : 'Dashboard';
     if (currentView === 'timesheet') return 'Timesheet';
     if (currentView === 'settings') return 'Settings';
     return 'TimeTracker';
@@ -155,7 +158,7 @@ function Header({ currentView, setCurrentView, isHeaderCollapsed, onRefresh, onS
               title="Settings & Profile"
             >
               <div className="avatar-circle">
-                {employee?.name ? employee.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase() : 'PR'}
+                {displayName ? getInitials(displayName) : <i className="fa-solid fa-user" aria-hidden="true"></i>}
               </div>
             </button>
           )}
