@@ -7,6 +7,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { cacheManager } from '../utils/cacheManager';
 import { supabaseData } from '../utils/supabaseData';
 import { useSupabaseAuth } from '../context/SupabaseAuthContext';
+import { isRealName } from '../utils/displayName';
 
 export const useInstantData = () => {
   const { currentUser, isAuthenticated } = useSupabaseAuth();
@@ -117,7 +118,13 @@ export const useInstantData = () => {
       setCacheStatus(cacheManager.getCacheStatus());
       
       // If successful and we have a profile with full_name, save it to localStorage for cross-device sync
-      if (userProfile && userProfile.full_name) {
+      // Never store a username-valued full_name, and don't clobber a local
+      // name that has not reached the cloud yet.
+      if (
+        userProfile &&
+        isRealName(userProfile.full_name, userProfile.username ?? currentUser?.username) &&
+        localStorage.getItem('displayNameCloudPending') !== 'true'
+      ) {
         localStorage.setItem('userDisplayName', userProfile.full_name);
       }
       

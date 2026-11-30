@@ -14,6 +14,7 @@ import {
 } from "../utils/simple-encryption";
 import { multiTabSync } from "../utils/multiTabSync";
 import cacheManager from "../utils/cacheManager";
+import { isRealName, resolveDisplayName } from "../utils/displayName";
 
 const UserPreferencesContext = createContext();
 
@@ -186,13 +187,14 @@ export const UserPreferencesProvider = ({ children }) => {
         ) ?? DEFAULT_LEAVE_SETTINGS;
       }
 
+      const initialName =
+        [localStorage.getItem("userDisplayName"), currentUser.fullName].find(
+          (n) => isRealName(n, currentUser.username),
+        ) ?? "";
+
       setEmployee((prev) => ({
         ...prev,
-        name:
-          localStorage.getItem("userDisplayName") ??
-          currentUser.fullName ??
-          currentUser.username ??
-          "User",
+        name: initialName,
         salary: localSalary ?? 0,
       }));
       setLeaveSettings(normalizeLeaveSettings(localLeaveSettings));
@@ -276,12 +278,41 @@ export const UserPreferencesProvider = ({ children }) => {
               const recentlyChanged =
                 lastNameChange && Date.now() - parseInt(lastNameChange) < 5000;
 
+              const localName = localStorage.getItem("userDisplayName");
+              const resolved = resolveDisplayName({
+                cloudName: profileData.full_name,
+                localName,
+                username: currentUser.username,
+                localPending:
+                  localStorage.getItem("displayNameCloudPending") === "true",
+              });
+
+              if (resolved.name) {
+                localStorage.setItem("userDisplayName", resolved.name);
+              }
+              if (resolved.pushToCloud) {
+                // Self-heal: cloud name is empty/username/stale, local is real.
+                supabaseData
+                  .saveUserProfile(currentUser.id, {
+                    full_name: resolved.name,
+                    username: currentUser.username,
+                  })
+                  .then((saved) => {
+                    if (saved) localStorage.removeItem("displayNameCloudPending");
+                  })
+                  .catch((err) =>
+                    console.warn("Display name self-heal failed:", err?.message),
+                  );
+              } else if (resolved.name) {
+                localStorage.removeItem("displayNameCloudPending");
+              }
+
               setEmployee((prev) => ({
                 ...prev,
                 // Don't overwrite local name if user just changed it
                 name: recentlyChanged
                   ? prev.name
-                  : (profileData.full_name ?? prev.name),
+                  : (resolved.name || (isRealName(prev.name, currentUser.username) ? prev.name : "")),
                 employeeType: profileData.employee_type ?? "full-time",
                 dailyHours: profileData.daily_hours ?? 9,
                 monthlyHours: profileData.monthly_hours ?? 187,
