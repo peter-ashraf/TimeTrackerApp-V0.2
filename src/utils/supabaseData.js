@@ -202,33 +202,48 @@ export const supabaseData = {
         }
       }
 
-      // Upsert on id so a missing profiles row is created instead of the
-      // update silently matching 0 rows (which made display-name saves fail).
-      // Only the supplied columns are written when the row already exists.
+      const baseFields = (fields) => ({
+        username,
+        email,
+        ...fields,
+        updated_at: new Date().toISOString()
+      });
+
+      // Update first (works with update-only RLS policies). Only when no row
+      // exists (PGRST116, 0 rows) fall back to an upsert that creates it.
       const runUpdate = (fields) => supabaseClient
         .from('profiles')
-        .upsert({
-          id: userId,
-          username,
-          email,
-          ...fields,
-          updated_at: new Date().toISOString()
-        }, { onConflict: 'id' })
+        .update(baseFields(fields))
+        .eq('id', userId)
         .select()
         .single();
 
-      let { data, error } = await runUpdate(profileData);
+      const runUpsert = (fields) => supabaseClient
+        .from('profiles')
+        .upsert({ id: userId, ...baseFields(fields) }, { onConflict: 'id' })
+        .select()
+        .single();
+
+      const runSave = async (fields) => {
+        let result = await runUpdate(fields);
+        if (result.error?.code === 'PGRST116') {
+          result = await runUpsert(fields);
+        }
+        return result;
+      };
+
+      let { data, error } = await runSave(profileData);
 
       // A column missing from the profiles table (PGRST204) fails the whole
-      // update, which used to drop the display name too. Retry without it so
-      // the remaining fields still save; run database/add-break-start-time.sql
-      // to add the column.
+      // save, which used to drop the display name too. Retry without it so
+      // the remaining fields still save (applies to update and upsert paths);
+      // run database/add-break-start-time.sql to add the column.
       const missingColumn = error?.code === 'PGRST204' &&
         error.message?.match(/'([^']+)' column/)?.[1];
       if (missingColumn && missingColumn in profileData) {
         console.warn(`[supabaseData] profiles.${missingColumn} missing; saving without it`);
         const { [missingColumn]: _omit, ...rest } = profileData;
-        ({ data, error } = await runUpdate(rest));
+        ({ data, error } = await runSave(rest));
       }
 
       if (error) throw error;
