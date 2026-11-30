@@ -28,6 +28,8 @@ export const PayPeriodProvider = ({ children }) => {
   
   // Refs to track state
   const isSavingPeriodsRef = useRef(false);
+  const loadedForUserRef = useRef(null); // user id whose initial load has completed
+  const explicitDeleteRef = useRef(false); // set by deletePeriod so an empty list may be persisted
   const isSettingCurrentRef = useRef(false);
   const refreshKeyRef = useRef(0);
   // Tracks real-ID periods that were modified and need to be synced to Supabase
@@ -113,6 +115,9 @@ export const PayPeriodProvider = ({ children }) => {
       
     } catch (error) {
       console.error('loadPayPeriodsData critical error:', error);
+    } finally {
+      // Initial load for this user is done: the persist effect may now write.
+      loadedForUserRef.current = currentUser.id;
     }
   }, [currentUser, isAuthenticated, normalizeCurrentFlags, persistCurrentPeriodId]);
 
@@ -127,21 +132,11 @@ export const PayPeriodProvider = ({ children }) => {
     const localCurrentPeriodId = localCurrentOverride ?? currentPeriodId ?? localStorage.getItem(currentPeriodIdKey);
 
     try {
+      // Auth failures are retried once after a session refresh and otherwise throw
+      // (visible message + local data kept); they are never turned into [].
       let [periodsData, currentPeriodData] = await Promise.all([
-        supabaseData.getPayPeriods(currentUser.id).catch(err => {
-          if (err.message?.includes('Unauthorized') || err.message?.includes('401')) {
-            console.warn('Session expired during pay periods fetch in PayPeriodContext');
-            return [];
-          }
-          throw err;
-        }),
-        supabaseData.getCurrentPayPeriod(currentUser.id).catch(err => {
-          if (err.message?.includes('Unauthorized') || err.message?.includes('401')) {
-            console.warn('Session expired during current pay period fetch in PayPeriodContext');
-            return null;
-          }
-          throw err;
-        })
+        supabaseData.getPayPeriodsWithAuthRecovery(currentUser.id),
+        supabaseData.getCurrentPayPeriodWithAuthRecovery(currentUser.id)
       ]);
 
       // Merge instead of replace: keep local periods not yet in the cloud, honour
@@ -319,6 +314,7 @@ export const PayPeriodProvider = ({ children }) => {
       dirtyPeriodIdsRef.current.delete(String(periodId));
       persistPending();
     }
+    explicitDeleteRef.current = true;
     setPeriods(prev => prev.filter(p => String(p.id) !== String(periodId)));
   }, [persistPending]);
 
@@ -327,7 +323,17 @@ export const PayPeriodProvider = ({ children }) => {
     if (!currentUser || !periods) return;
     if (isSettingCurrentRef.current) return;
 
+    // Don't persist before the initial load for this user finished (periods is still the initial []).
+    if (loadedForUserRef.current !== currentUser.id) return;
+
     const periodsKey = `payPeriods_${currentUser.id}`;
+    // Never overwrite a non-empty stored copy with [] unless it came from an explicit delete.
+    const explicitEmpty = explicitDeleteRef.current;
+    explicitDeleteRef.current = false;
+    if (periods.length === 0 && !explicitEmpty) {
+      const stored = getSimpleEncryptedItem(periodsKey, currentUser.username);
+      if (Array.isArray(stored) && stored.length > 0) return;
+    }
     setSimpleEncryptedItem(periodsKey, periods, currentUser.username);
     if (periods.length > 0) {
       try {
@@ -426,6 +432,7 @@ export const PayPeriodProvider = ({ children }) => {
     if (currentUser && isAuthenticated) {
       loadPayPeriodsData();
     } else {
+      loadedForUserRef.current = null;
       setPeriods([]);
       setCurrentPeriodId(null);
     }

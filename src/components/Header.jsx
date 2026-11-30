@@ -1,10 +1,11 @@
-import React, { useState, Suspense } from "react";
+import React, { useState, useEffect, Suspense } from "react";
 import { useTimeTracker } from '../context/TimeTrackerContext';
 import { getDisplayName, getInitials } from '../utils/displayName';
 import { useSupabaseAuth } from "../context/SupabaseAuthContext";
 import OfflineIndicator from "./OfflineIndicator";
 import LogoutModal from "./LogoutModal";
 import SessionToast from "./SessionToast";
+import { CLOUD_AUTH_EVENT } from '../utils/authHealth';
 import './bento-header.css';
 
 // Lazy load modal components for better code splitting
@@ -14,6 +15,22 @@ function Header({ currentView, setCurrentView, isHeaderCollapsed, onRefresh, onS
   const { theme, setTheme, activeTheme, employee } = useTimeTracker();
   const { currentUser, logout, showSessionWarning, setShowSessionWarning } = useSupabaseAuth();
   
+  const [cloudAuthMessage, setCloudAuthMessage] = useState(
+    () => (typeof window !== 'undefined' && window.__ttCloudAuthFailure) || ''
+  );
+
+  // Non-destructive notice when a cloud pull failed authentication (data is left untouched)
+  useEffect(() => {
+    const onFailure = (e) => setCloudAuthMessage(e?.detail?.message || window.__ttCloudAuthFailure || '');
+    window.addEventListener(CLOUD_AUTH_EVENT, onFailure);
+    return () => window.removeEventListener(CLOUD_AUTH_EVENT, onFailure);
+  }, []);
+
+  const dismissCloudAuthMessage = () => {
+    window.__ttCloudAuthFailure = '';
+    setCloudAuthMessage('');
+  };
+
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [showUserSettingsModal, setShowUserSettingsModal] = useState(false);
   const [userSettingsDefaultTab, setUserSettingsDefaultTab] = useState('username');
@@ -181,6 +198,12 @@ function Header({ currentView, setCurrentView, isHeaderCollapsed, onRefresh, onS
           message="You will be logged out in 5 minutes, click here to modify the session time"
           onClose={handleToastClose}
           onToastClick={handleToastClick}
+        />
+        <SessionToast
+          isVisible={!!cloudAuthMessage}
+          message={cloudAuthMessage}
+          onClose={dismissCloudAuthMessage}
+          onToastClick={dismissCloudAuthMessage}
         />
       </header>
     </>
