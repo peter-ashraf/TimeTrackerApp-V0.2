@@ -3,6 +3,11 @@ import { useSupabaseAuth } from '../context/SupabaseAuthContext';
 import { useUsernameValidation } from '../hooks/useUsernameValidation';
 import '../styles/login-screen.css';
 import ModalShell from './ModalShell';
+import { withTimeout, LOGIN_TIMEOUT_MESSAGE } from '../utils/asyncGuards';
+
+// Safety net on top of the per-step timeouts in SupabaseAuthContext (about
+// 15 s each): the button can never stay on "Logging in..." forever.
+const SUBMIT_TIMEOUT_MS = 60000;
 
 // Lazy load modal components for better code splitting
 const RecoveryModal = React.lazy(() => import('./RecoveryModal'));
@@ -109,9 +114,17 @@ const LoginScreen = () => {
 
     try {
       if (isLoginMode) {
-        await login(formData.username, formData.password, formData.rememberMe);
+        await withTimeout(
+          login(formData.username, formData.password, formData.rememberMe),
+          SUBMIT_TIMEOUT_MS,
+          LOGIN_TIMEOUT_MESSAGE,
+        );
       } else {
-        await register(formData.username, formData.password, formData.email, formData.fullName);
+        await withTimeout(
+          register(formData.username, formData.password, formData.email, formData.fullName),
+          SUBMIT_TIMEOUT_MS,
+          'Creating the account timed out. Check your connection and try again.',
+        );
         // Switch to login mode after successful registration
         setIsLoginMode(true);
         setFormData(prev => ({

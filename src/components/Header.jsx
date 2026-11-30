@@ -13,7 +13,7 @@ const UserSettingsModal = React.lazy(() => import("./UserSettingsModal"));
 
 function Header({ currentView, setCurrentView, isHeaderCollapsed, onRefresh, onSyncToCloud, onSyncFromCloud }) {
   const { theme, setTheme, activeTheme, employee } = useTimeTracker();
-  const { currentUser, logout, showSessionWarning, setShowSessionWarning } = useSupabaseAuth();
+  const { currentUser, logout, isLoggingOut, showSessionWarning, setShowSessionWarning } = useSupabaseAuth();
   
   const [cloudAuthMessage, setCloudAuthMessage] = useState(
     () => (typeof window !== 'undefined' && window.__ttCloudAuthFailure) || ''
@@ -93,13 +93,29 @@ function Header({ currentView, setCurrentView, isHeaderCollapsed, onRefresh, onS
     setShowLogoutModal(true);
   };
 
-  const confirmLogout = () => {
-    logout();
-    setShowLogoutModal(false);
+  // Keep the modal open with "Signing out…" until logout finishes (bounded
+  // to a few seconds in SupabaseAuthContext), so the click has visible feedback.
+  const confirmLogout = async () => {
+    try {
+      await logout();
+    } finally {
+      setShowLogoutModal(false);
+    }
   };
 
   const cancelLogout = () => {
+    if (isLoggingOut) return;
     setShowLogoutModal(false);
+  };
+
+  // "Log out" action on the cloud-auth notice: same logout as the header button.
+  const logoutFromCloudNotice = async () => {
+    if (isLoggingOut) return;
+    try {
+      await logout();
+    } finally {
+      dismissCloudAuthMessage();
+    }
   };
 
   const handleUserSettings = (defaultTab = 'username') => {
@@ -162,9 +178,11 @@ function Header({ currentView, setCurrentView, isHeaderCollapsed, onRefresh, onS
             <button
               className="bento-theme-btn"
               onClick={handleLogout}
-              title="Logout"
+              title={isLoggingOut ? "Signing out…" : "Logout"}
+              disabled={isLoggingOut}
+              aria-busy={isLoggingOut}
             >
-              <i className="fa-solid fa-arrow-right-from-bracket"></i>
+              <i className={`fa-solid ${isLoggingOut ? 'fa-spinner fa-spin' : 'fa-arrow-right-from-bracket'}`}></i>
             </button>
           )}
 
@@ -185,6 +203,7 @@ function Header({ currentView, setCurrentView, isHeaderCollapsed, onRefresh, onS
           isOpen={showLogoutModal}
           onClose={cancelLogout}
           onConfirm={confirmLogout}
+          isSigningOut={isLoggingOut}
         />
         <Suspense fallback={<div className="modal-loading-overlay">Loading...</div>}>
           <UserSettingsModal
@@ -204,6 +223,9 @@ function Header({ currentView, setCurrentView, isHeaderCollapsed, onRefresh, onS
           message={cloudAuthMessage}
           onClose={dismissCloudAuthMessage}
           onToastClick={dismissCloudAuthMessage}
+          actionLabel={isLoggingOut ? 'Signing out…' : 'Log out'}
+          actionBusy={isLoggingOut}
+          onAction={logoutFromCloudNotice}
         />
       </header>
     </>
