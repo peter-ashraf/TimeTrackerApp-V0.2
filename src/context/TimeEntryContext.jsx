@@ -47,6 +47,7 @@ export const TimeEntryProvider = ({ children }) => {
   // Refs to track state
   const isRefreshingRef = useRef(false);
   const isLoadingRef = useRef(false);
+  const loadedForUserRef = useRef(null); // user id whose local entries have been loaded
   const loadStartedAtRef = useRef(null);
   const isInitialSyncRef = useRef(true);
   const initialSyncTimeoutRef = useRef(null);
@@ -379,6 +380,9 @@ export const TimeEntryProvider = ({ children }) => {
         setEntries(sortEntries(localEntries));
       }
 
+      // Local entries are now in state: the persist effect may write for this user.
+      loadedForUserRef.current = currentUser.id;
+
       syncResult.localCount = localEntries.length;
 
       if (!navigator.onLine || currentUser.isLocalOnly || !currentUser) {
@@ -390,10 +394,11 @@ export const TimeEntryProvider = ({ children }) => {
         return syncResult;
       }
 
+      // Auth failures are retried once after a session refresh, then surfaced; local data is kept.
       const entriesData = await supabaseData
-        .getTimeEntries(currentUser.id, { timeoutMs: fetchTimeoutMs })
+        .getTimeEntriesWithAuthRecovery(currentUser.id, { timeoutMs: fetchTimeoutMs })
         .catch(err => {
-          if (err.message?.includes('Unauthorized') || err.message?.includes('401')) {
+          if (err.isAuthFailure) {
             throw new Error('Session expired while fetching cloud entries.');
           }
           throw err;
@@ -999,6 +1004,8 @@ export const TimeEntryProvider = ({ children }) => {
   useEffect(() => {
     if (!currentUser || !entries) return;
     if (isRefreshingRef.current) return;
+    // Don't persist before the initial load for this user finished (entries is still the initial []).
+    if (loadedForUserRef.current !== currentUser.id) return;
 
     // Skip save status updates during initial sync
     const isInitialSync = isInitialSyncRef.current;
@@ -1044,6 +1051,7 @@ export const TimeEntryProvider = ({ children }) => {
         isInitialSyncRef.current = false;
       }, 3000);
     } else {
+      loadedForUserRef.current = null;
       setEntries([]);
       isInitialSyncRef.current = true; // Reset flag for next login
       if (initialSyncTimeoutRef.current) {

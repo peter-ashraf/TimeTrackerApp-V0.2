@@ -3,6 +3,8 @@
  * Implements cache-first strategy with intelligent background refresh
  */
 
+import { migrateCacheStorage } from './cacheMigration.js';
+
 class CacheManager {
   constructor() {
     this.cacheVersion = '2.1.1';
@@ -44,9 +46,9 @@ class CacheManager {
       const isExpired = Date.now() - timestamp > maxAge;
       
       if (version !== this.cacheVersion) {
-        // Cache version mismatch, clear and use fallback
+        // Cache version mismatch (should have been migrated on startup): use fallback
+        // without deleting, so the stored copy is never destroyed by a read.
         console.log(`Cache version mismatch for ${key}: expected ${this.cacheVersion}, got ${version}`);
-        localStorage.removeItem(cacheKey);
         return fallbackData;
       }
 
@@ -186,24 +188,15 @@ class CacheManager {
    * Clear old version cache to prevent conflicts
    */
   clearOldVersionCache() {
-    const keys = Object.keys(localStorage);
-    keys.forEach(key => {
-      if (key.startsWith(this.cachePrefix)) {
-        try {
-          const cached = localStorage.getItem(key);
-          if (cached) {
-            const { version } = JSON.parse(cached);
-            if (version !== this.cacheVersion) {
-              console.log(`Clearing old cache version: ${key}`);
-              localStorage.removeItem(key);
-            }
-          }
-        } catch (error) {
-          // Remove corrupted cache entries
-          localStorage.removeItem(key);
-        }
+    try {
+      // Carry user data over to the current version; only derived/corrupt entries are dropped.
+      const { migrated, removed } = migrateCacheStorage(localStorage, this.cachePrefix, this.cacheVersion);
+      if (migrated.length || removed.length) {
+        console.log(`Cache version change: migrated ${migrated.length}, removed ${removed.length}`);
       }
-    });
+    } catch (error) {
+      console.warn('Cache migration failed:', error);
+    }
   }
 
   /**

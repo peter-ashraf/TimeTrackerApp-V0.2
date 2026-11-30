@@ -1,5 +1,6 @@
 // Import the shared supabase client to avoid multiple instances
 import { supabaseClient } from './supabaseClient';
+import { pullWithAuthRecovery, CLOUD_AUTH_EVENT, CLOUD_AUTH_FAILURE_MESSAGE } from './authHealth.js';
 import { hasOpenInterval, parseIntervals } from './timeEntrySyncPlanner.js';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
@@ -22,7 +23,59 @@ const parseTimeEntryRecord = (record) => {
   };
 };
 
+const withTimeout = (promise, ms) =>
+  Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms))]);
+
+const getAccessToken = async () => {
+  try {
+    const { data } = await withTimeout(supabaseClient.auth.getSession(), 5000);
+    return data?.session?.access_token || null;
+  } catch (_) {
+    return null;
+  }
+};
+
+// Shared so concurrent pulls trigger a single refresh (refresh tokens rotate).
+let refreshInFlight = null;
+const refreshSession = () => {
+  if (!refreshInFlight) {
+    refreshInFlight = withTimeout(supabaseClient.auth.refreshSession(), 10000)
+      .catch(() => null)
+      .finally(() => { refreshInFlight = null; });
+  }
+  return refreshInFlight;
+};
+
+const reportCloudAuthFailure = () => {
+  try {
+    window.__ttCloudAuthFailure = CLOUD_AUTH_FAILURE_MESSAGE;
+    window.dispatchEvent(new CustomEvent(CLOUD_AUTH_EVENT, { detail: { message: CLOUD_AUTH_FAILURE_MESSAGE } }));
+  } catch (_) { /* non-browser */ }
+};
+
+const pullWithAuth = (fetchFn) => pullWithAuthRecovery({
+  fetchFn, getAccessToken, refreshSession, onFailure: reportCloudAuthFailure,
+});
+
 export const supabaseData = {
+  // Cloud pulls with auth recovery: refresh the session once, then surface a
+  // visible message and throw. They never turn an auth failure into [] / null.
+  getTimeEntriesWithAuthRecovery(userId, options) {
+    return pullWithAuth(() => this.getTimeEntries(userId, options));
+  },
+  getPayPeriodsWithAuthRecovery(userId) {
+    return pullWithAuth(() => this.getPayPeriods(userId));
+  },
+  getCurrentPayPeriodWithAuthRecovery(userId) {
+    // A user may legitimately have no current period (null), so only auth errors count here.
+    return pullWithAuthRecovery({
+      fetchFn: () => this.getCurrentPayPeriod(userId),
+      getAccessToken: async () => (await getAccessToken()) || null,
+      refreshSession,
+      onFailure: reportCloudAuthFailure,
+    });
+  },
+
   async getTimeEntries(userId, options = {}) {
     const timeoutMs = options.timeoutMs ?? 20000;
     const controller = new AbortController();
