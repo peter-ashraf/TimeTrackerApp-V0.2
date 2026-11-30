@@ -1,11 +1,11 @@
 import React from 'react';
 import ModalShell from './ModalShell';
 
-const LogoutModal = ({ isOpen, onClose, onConfirm }) => {
+const LogoutModal = ({ isOpen, onClose, onConfirm, isSigningOut = false }) => {
   if (!isOpen) return null;
 
   return (
-    <ModalShell onClose={onClose} closeOnOverlay={false} showCloseButton={false}>
+    <ModalShell onClose={isSigningOut ? () => {} : onClose} closeOnOverlay={false} showCloseButton={false}>
       <div style={{ padding: '28px 24px 24px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
         {/* Icon badge */}
         <div style={{
@@ -29,21 +29,36 @@ const LogoutModal = ({ isOpen, onClose, onConfirm }) => {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
           <button
             onClick={onConfirm}
+            disabled={isSigningOut}
+            aria-busy={isSigningOut}
             style={{
               width: '100%', padding: '14px',
-              borderRadius: '16px', border: 'none', cursor: 'pointer',
+              borderRadius: '16px', border: 'none',
+              cursor: isSigningOut ? 'progress' : 'pointer',
               background: '#ef4444', color: '#fff',
               fontWeight: 700, fontSize: '1rem',
               boxShadow: '0 4px 16px rgba(239,68,68,0.3)',
+              opacity: isSigningOut ? 0.85 : 1,
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
             }}
           >
-            Sign Out
+            {isSigningOut ? (
+              <>
+                <i className="fa-solid fa-spinner fa-spin" aria-hidden="true" />
+                Signing out…
+              </>
+            ) : (
+              'Sign Out'
+            )}
           </button>
           <button
             onClick={onClose}
+            disabled={isSigningOut}
             style={{
               width: '100%', padding: '14px',
-              borderRadius: '16px', cursor: 'pointer',
+              borderRadius: '16px',
+              cursor: isSigningOut ? 'not-allowed' : 'pointer',
+              opacity: isSigningOut ? 0.5 : 1,
               background: 'var(--bg-tertiary)', color: 'var(--text-primary)',
               border: '1px solid var(--border-light)',
               fontWeight: 600, fontSize: '1rem',

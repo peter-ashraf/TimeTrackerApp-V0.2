@@ -12,6 +12,11 @@ import {
   getSimpleEncryptedItem,
 } from "../utils/simple-encryption";
 import { failsafeAuth } from "../utils/failsafeAuth.js";
+import {
+  withTimeout,
+  isTimeoutError,
+  LOGIN_TIMEOUT_MESSAGE,
+} from "../utils/asyncGuards.js";
 
 const SupabaseAuthContext = createContext();
 
@@ -21,6 +26,23 @@ export const supabase = supabaseClient;
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 const PASSWORD_VERIFY_TIMEOUT_MS = 8000;
+// Each login step (username lookup, sign-in, profile load) gets this long.
+const LOGIN_STEP_TIMEOUT_MS = 15000;
+// Local sign-out must finish within this, even if supabase signOut() hangs.
+const LOGOUT_TIMEOUT_MS = 3000;
+
+const loginStep = (promise) =>
+  withTimeout(promise, LOGIN_STEP_TIMEOUT_MS, LOGIN_TIMEOUT_MESSAGE);
+
+// The "Couldn't load your data from the cloud" notice is kept on window so a
+// remounted Header can show it. Clear it when the session changes.
+const clearCloudAuthNotice = () => {
+  try {
+    window.__ttCloudAuthFailure = "";
+  } catch (_) {
+    /* ignore */
+  }
+};
 
 const maskEmailForLog = (email) => {
   const [name = "", domain = ""] = String(email || "").split("@");
@@ -129,6 +151,13 @@ export const SupabaseAuthProvider = ({ children }) => {
   const [networkStatus, setNetworkStatus] = useState({ isOnline: navigator.onLine, supabaseAvailable: true });
   const lastActivityRef = useRef(lastActivity);
   const isCachedFallbackRef = useRef(false);
+  // Id of the user whose SIGNED_IN has been handled. supabase-js emits
+  // SIGNED_IN again each time the window becomes visible; a repeat for the
+  // same user must not reload the profile or replay the loading screen.
+  const signedInUserIdRef = useRef(null);
+  // Bumped on every sign-out so late async work for a previous session is dropped.
+  const authEpochRef = useRef(0);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   // Session management constants
   const REMEMBERED_SESSION_DURATION = 30 * 24 * 60 * 60 * 1000; // 30 days in milliseconds
@@ -396,6 +425,7 @@ export const SupabaseAuthProvider = ({ children }) => {
         const session = sessionData.session;
 
         if (session?.user) {
+          signedInUserIdRef.current = session.user.id;
           isCachedFallbackRef.current = false;
           setIsFailsafeMode(false);
 
@@ -414,11 +444,15 @@ export const SupabaseAuthProvider = ({ children }) => {
 
           // Get user profile from profiles table
           try {
-            const { data: profile, error: profileError } = await supabase
-              .from("profiles")
-              .select("*")
-              .eq("id", session.user.id)
-              .single();
+            const { data: profile, error: profileError } = await withTimeout(
+              supabase
+                .from("profiles")
+                .select("*")
+                .eq("id", session.user.id)
+                .single(),
+              LOGIN_STEP_TIMEOUT_MS,
+              LOGIN_TIMEOUT_MESSAGE,
+            );
 
             if (profileError) {
               // Set basic user info from auth session if profile fetch fails
@@ -534,7 +568,13 @@ export const SupabaseAuthProvider = ({ children }) => {
     // Listen for auth changes
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      // IMPORTANT: never await a Supabase call in this callback. supabase-js
+      // awaits this callback while it may still hold its auth lock (for
+      // example SIGNED_IN from _recoverAndRefresh when the window becomes
+      // visible again). A query here calls getSession(), which queues behind
+      // that same lock: a deadlock that hangs every later auth call in this
+      // tab, including login. Supabase work is deferred with setTimeout.
       if (
         (event === "TOKEN_REFRESHED" || event === "INITIAL_SESSION") &&
         session?.user &&
@@ -556,13 +596,36 @@ export const SupabaseAuthProvider = ({ children }) => {
       if (event === "SIGNED_IN" && session?.user) {
         isCachedFallbackRef.current = false;
         setIsFailsafeMode(false);
+        if (signedInUserIdRef.current === session.user.id) return;
+        signedInUserIdRef.current = session.user.id;
+        // Deferred: runs after supabase-js has released its auth lock.
+        const epoch = authEpochRef.current;
+        setTimeout(() => { void loadSignedInProfile(session, epoch); }, 0);
+      } else if (event === "SIGNED_OUT") {
+        authEpochRef.current += 1;
+        signedInUserIdRef.current = null;
+        setCurrentUser(null);
+        setIsAuthenticated(false);
+        clearAllTimers();
+        localStorage.removeItem("cached_currentUser");
+        localStorage.removeItem("cached_userProfile");
+      }
+    });
+
+    async function loadSignedInProfile(session, epoch) {
         // Get user profile from profiles table
         try {
-          const { data: profile, error: profileError } = await supabase
-            .from("profiles")
-            .select("*")
-            .eq("id", session.user.id)
-            .single();
+          const { data: profile, error: profileError } = await withTimeout(
+            supabase
+              .from("profiles")
+              .select("*")
+              .eq("id", session.user.id)
+              .single(),
+            LOGIN_STEP_TIMEOUT_MS,
+            LOGIN_TIMEOUT_MESSAGE,
+          );
+          // Signed out while the profile was loading: do not sign back in.
+          if (epoch !== authEpochRef.current) return;
 
           if (profileError) {
             // Set basic user info from auth session
@@ -629,6 +692,7 @@ export const SupabaseAuthProvider = ({ children }) => {
             );
           }
         } catch (error) {
+          if (epoch !== authEpochRef.current) return;
           // Set basic user info from auth session
           setCurrentUser({
             id: session.user.id,
@@ -656,14 +720,7 @@ export const SupabaseAuthProvider = ({ children }) => {
         setTimeout(() => {
           setIsAppLoading(false);
         }, 2000);
-      } else if (event === "SIGNED_OUT") {
-        setCurrentUser(null);
-        setIsAuthenticated(false);
-        clearAllTimers();
-        localStorage.removeItem("cached_currentUser");
-        localStorage.removeItem("cached_userProfile");
-      }
-    });
+    }
 
     return () => {
       subscription.unsubscribe();
@@ -981,7 +1038,9 @@ export const SupabaseAuthProvider = ({ children }) => {
         
         // Try local authentication first
         try {
-          const localResult = await failsafeAuth.loginLocal(username.trim(), password);
+          const localResult = await loginStep(
+            failsafeAuth.loginLocal(username.trim(), password),
+          );
           
           const userInfo = {
             id: localResult.user.id,
@@ -1002,6 +1061,7 @@ export const SupabaseAuthProvider = ({ children }) => {
             setIsAppLoading(false);
           }, 2000);
 
+          clearCloudAuthNotice();
           return { success: true, user: userInfo, isFailsafeMode: true };
         } catch (localError) {
           throw new Error(`Authentication failed (Offline Mode): ${localError.message}`);
@@ -1017,11 +1077,13 @@ export const SupabaseAuthProvider = ({ children }) => {
       }
 
       // Find user by username to get email
-      const { data: profile, error: profileError } = await supabase
-        .from("profiles")
-        .select("email, id")
-        .eq("username", username.trim())
-        .single();
+      const { data: profile, error: profileError } = await loginStep(
+        supabase
+          .from("profiles")
+          .select("email, id")
+          .eq("username", username.trim())
+          .single(),
+      );
 
       // ✅ FAIL-SAFE: If profile lookup fails, try direct auth with username as email
       if (profileError || !profile) {
@@ -1031,10 +1093,12 @@ export const SupabaseAuthProvider = ({ children }) => {
         // Try direct auth using username as email (for users with email = username@domain)
         try {
           const { data: directAuthData, error: directAuthError } =
-            await supabase.auth.signInWithPassword({
-              email: `${username.trim()}@timetracker.local`, // Try the local email format
-              password,
-            });
+            await loginStep(
+              supabase.auth.signInWithPassword({
+                email: `${username.trim()}@timetracker.local`, // Try the local email format
+                password,
+              }),
+            );
 
           if (!directAuthError && directAuthData.user) {
             // Clear failed attempts on successful direct auth
@@ -1065,10 +1129,11 @@ export const SupabaseAuthProvider = ({ children }) => {
               setIsAppLoading(false);
             }, 2000);
 
+            clearCloudAuthNotice();
             return { success: true, user: directAuthData.user, profile: null };
           }
         } catch (failSafeError) {
-          
+          if (isTimeoutError(failSafeError)) throw failSafeError;
         }
 
         throw new Error("Invalid username or password");
@@ -1079,7 +1144,7 @@ export const SupabaseAuthProvider = ({ children }) => {
         // Try to get email from Supabase auth metadata as fallback
         const {
           data: { sessions },
-        } = await supabase.auth.getSessions();
+        } = await loginStep(supabase.auth.getSessions());
         let fallbackEmail = null;
 
         if (sessions && sessions.length > 0) {
@@ -1088,10 +1153,12 @@ export const SupabaseAuthProvider = ({ children }) => {
             fallbackEmail = userSession.user.email;
 
             // Update the profile with the email from auth
-            await supabase
-              .from("profiles")
-              .update({ email: fallbackEmail })
-              .eq("id", profile.id);
+            await loginStep(
+              supabase
+                .from("profiles")
+                .update({ email: fallbackEmail })
+                .eq("id", profile.id),
+            );
           }
         }
 
@@ -1102,10 +1169,12 @@ export const SupabaseAuthProvider = ({ children }) => {
         }
 
         // Use fallback email for Supabase auth
-        const { data, error } = await supabase.auth.signInWithPassword({
-          email: fallbackEmail,
-          password,
-        });
+        const { data, error } = await loginStep(
+          supabase.auth.signInWithPassword({
+            email: fallbackEmail,
+            password,
+          }),
+        );
 
         if (error) {
           // Increment failed attempt counter
@@ -1158,14 +1227,17 @@ export const SupabaseAuthProvider = ({ children }) => {
           setIsAppLoading(false);
         }, 2000);
 
+        clearCloudAuthNotice();
         return { success: true, user: data.user, profile };
       }
 
       // Use email for Supabase auth (normal case)
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: profile.email,
-        password,
-      });
+      const { data, error } = await loginStep(
+        supabase.auth.signInWithPassword({
+          email: profile.email,
+          password,
+        }),
+      );
 
       if (error) {
         // Increment failed attempt counter
@@ -1221,6 +1293,7 @@ export const SupabaseAuthProvider = ({ children }) => {
         setIsAppLoading(false);
       }, 2000);
 
+      clearCloudAuthNotice();
       return { success: true, user: data.user, profile };
     } catch (error) {
       throw error;
@@ -1270,68 +1343,117 @@ export const SupabaseAuthProvider = ({ children }) => {
     }
   }, [setCurrentUser, setIsAuthenticated, updateLastActivity]);
 
-  // User logout
-  const logout = useCallback(async () => {
-    const userId = currentUser?.id;
-    const username = currentUser?.username;
-    const isLocalOnly = currentUser?.isLocalOnly;
+  // User logout. Always finishes locally within about LOGOUT_TIMEOUT_MS, even
+  // if supabase signOut() hangs. Only auth/session keys are removed; cached
+  // user data (time entries, pay periods, settings) is left alone.
+  const logoutInFlightRef = useRef(null);
+  const logout = useCallback(() => {
+    if (logoutInFlightRef.current) return logoutInFlightRef.current;
 
-    // Clear all timers and session data
-    clearAllTimers();
+    const run = async () => {
+      const userId = currentUser?.id;
+      const username = currentUser?.username;
+      const isLocalOnly = currentUser?.isLocalOnly;
+      let authClientStuck = false;
 
-    // Handle different logout methods based on authentication type
-    if (isLocalOnly) {
-      // Clear local failsafe session
-      failsafeAuth.clearLocalSession();
-    } else {
-      // ✅ Step 1: Wipe the auth token from localStorage directly
-      // This invalidates the session locally even if the network call fails
-      try {
-        for (let i = localStorage.length - 1; i >= 0; i--) {
-          const key = localStorage.key(i);
-          if (key && key.includes('auth-token')) {
-            localStorage.removeItem(key);
+      setIsLoggingOut(true);
+      // Late SIGNED_IN work for the old session must not sign the user back in.
+      authEpochRef.current += 1;
+      signedInUserIdRef.current = null;
+
+      // Clear all timers and session data
+      clearAllTimers();
+
+      const wipeAuthTokens = () => {
+        try {
+          for (let i = localStorage.length - 1; i >= 0; i--) {
+            const key = localStorage.key(i);
+            if (key && key.includes('auth-token')) {
+              localStorage.removeItem(key);
+            }
           }
+        } catch (e) {
+          console.warn('[Auth] Failed to clear auth token from localStorage:', e);
         }
-      } catch (e) {
-        console.warn('[Auth] Failed to clear auth token from localStorage:', e);
+      };
+
+      // Handle different logout methods based on authentication type
+      if (isLocalOnly) {
+        // Clear local failsafe session
+        failsafeAuth.clearLocalSession();
+      } else {
+        // ✅ Step 1: Wipe the auth token from localStorage directly
+        // This invalidates the session locally even if the network call fails
+        wipeAuthTokens();
+
+        // ✅ Step 2: Supabase signOut (local scope, best effort) with a timeout.
+        // With the token already wiped it makes no network call, so it only
+        // takes long when the auth client is stuck behind its lock.
+        try {
+          await withTimeout(
+            supabase.auth.signOut({ scope: 'local' }),
+            LOGOUT_TIMEOUT_MS,
+            'signOut timed out',
+          );
+        } catch (error) {
+          authClientStuck = isTimeoutError(error);
+          console.warn('[Auth] Supabase signOut skipped:', error.message);
+          // Continue — local session is already cleared above
+        }
+        // A refresh that was running under the lock may have written a token
+        // back after Step 1, so wipe again.
+        wipeAuthTokens();
       }
 
-      // ✅ Step 2: Attempt Supabase signOut with a 3-second timeout (best effort)
-      try {
-        const signOutPromise = supabase.auth.signOut();
-        const signOutTimeout = new Promise((_, reject) =>
-          setTimeout(() => reject(new Error('signOut timed out')), 3000)
-        );
-        await Promise.race([signOutPromise, signOutTimeout]);
-      } catch (error) {
-        console.warn('[Auth] Supabase signOut skipped:', error.message);
-        // Continue — local session is already cleared above
+      // Clear only local session activity data (NOT user data from Supabase)
+      if (userId) {
+        localStorage.removeItem(`lastActivity_${userId}`);
       }
-    }
 
-    // Clear only local session activity data (NOT user data from Supabase)
-    if (userId) {
-      localStorage.removeItem(`lastActivity_${userId}`);
-    }
+      // Clear username cache for this user
+      if (username) {
+        clearUsernameCache(username);
+      }
 
-    // Clear username cache for this user
-    if (username) {
-      clearUsernameCache(username);
-    }
+      // Clear remember me data
+      localStorage.removeItem("rememberMe");
+      localStorage.removeItem("rememberedUsername");
+      localStorage.removeItem("sessionExpiry");
+      setRememberMe(false);
 
-    // Clear remember me data
-    localStorage.removeItem("rememberMe");
-    localStorage.removeItem("rememberedUsername");
-    localStorage.removeItem("sessionExpiry");
-    setRememberMe(false);
+      // Clear any remaining currentUser data from localStorage
+      localStorage.removeItem("currentUser");
+      // Same keys the SIGNED_OUT handler removes; it may not have run when
+      // signOut() did not finish. Without this a reload would sign the user
+      // straight back in from the cached identity.
+      localStorage.removeItem("cached_currentUser");
+      localStorage.removeItem("cached_userProfile");
+      clearCloudAuthNotice();
 
-    // Clear any remaining currentUser data from localStorage
-    localStorage.removeItem("currentUser");
+      isCachedFallbackRef.current = false;
+      setCurrentUser(null);
+      setIsAuthenticated(false);
+      setIsFailsafeMode(false);
 
-    setCurrentUser(null);
-    setIsAuthenticated(false);
-    setIsFailsafeMode(false);
+      if (authClientStuck) {
+        // supabase-js keeps queued auth calls in memory behind a stuck lock and
+        // cannot be reset in place. Reload so the next login gets a fresh client
+        // (local data caches survive a reload).
+        console.warn('[Auth] Auth client did not respond; reloading for a clean login.');
+        try {
+          window.location.reload();
+        } catch (_) {
+          /* ignore */
+        }
+      }
+    };
+
+    const p = run().finally(() => {
+      logoutInFlightRef.current = null;
+      setIsLoggingOut(false);
+    });
+    logoutInFlightRef.current = p;
+    return p;
   }, [currentUser, clearAllTimers]);
 
   // Get user-specific data key
@@ -1667,6 +1789,7 @@ export const SupabaseAuthProvider = ({ children }) => {
     login,
     loginAsGuest,
     logout,
+    isLoggingOut,
     getUserData,
     saveUserData,
     updateProfile,

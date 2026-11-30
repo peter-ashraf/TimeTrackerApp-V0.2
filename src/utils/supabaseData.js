@@ -1,6 +1,7 @@
 // Import the shared supabase client to avoid multiple instances
 import { supabaseClient } from './supabaseClient';
 import { pullWithAuthRecovery, CLOUD_AUTH_EVENT, CLOUD_AUTH_FAILURE_MESSAGE } from './authHealth.js';
+import { withTimeout, isTimeoutError } from './asyncGuards.js';
 import { hasOpenInterval, parseIntervals } from './timeEntrySyncPlanner.js';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
@@ -23,21 +24,28 @@ const parseTimeEntryRecord = (record) => {
   };
 };
 
-const withTimeout = (promise, ms) =>
-  Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms))]);
+// True while the last getSession() did not answer in time. The auth client is
+// then stuck behind its lock, and a refresh would only queue behind it too.
+let authClientUnresponsive = false;
 
 const getAccessToken = async () => {
   try {
     const { data } = await withTimeout(supabaseClient.auth.getSession(), 5000);
+    authClientUnresponsive = false;
     return data?.session?.access_token || null;
-  } catch (_) {
+  } catch (err) {
+    if (isTimeoutError(err)) authClientUnresponsive = true;
     return null;
   }
 };
 
 // Shared so concurrent pulls trigger a single refresh (refresh tokens rotate).
+// Bounded by a timeout so a pull never waits on it forever. The refresh itself
+// runs under the auth lock and is bounded by the client's request timeout, so
+// an abandoned refresh cannot hold the lock indefinitely.
 let refreshInFlight = null;
 const refreshSession = () => {
+  if (authClientUnresponsive) return Promise.resolve(null);
   if (!refreshInFlight) {
     refreshInFlight = withTimeout(supabaseClient.auth.refreshSession(), 10000)
       .catch(() => null)

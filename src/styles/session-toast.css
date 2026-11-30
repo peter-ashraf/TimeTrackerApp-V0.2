@@ -77,6 +77,31 @@
   transform: scale(1.1);
 }
 
+.toast-action-btn {
+  background: #fff;
+  color: #c2410c;
+  border: none;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.toast-action-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.9);
+}
+
+.toast-action-btn:disabled {
+  cursor: progress;
+  opacity: 0.85;
+}
+
 .session-toast:hover {
   transform: translateX(-50%) translateY(-2px);
   box-shadow: 0 6px 25px rgba(238, 90, 36, 0.4);
