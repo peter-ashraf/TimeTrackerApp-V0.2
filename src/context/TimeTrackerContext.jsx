@@ -10,6 +10,8 @@ import React, {
 } from "react";
 import ConfirmModal from "../components/ConfirmModal";
 import AlertModal from "../components/AlertModal";
+import AppToast from "../components/AppToast";
+import { normalizeTime } from "../utils/profilePrefs";
 import { useSupabaseAuth } from "./SupabaseAuthContext";
 import { supabase } from "./SupabaseAuthContext";
 import { supabaseData } from "../utils/supabaseData";
@@ -83,6 +85,18 @@ export const TimeTrackerProvider = ({ children }) => {
     setAlertModal({ isOpen: true, message, type });
   }, []);
 
+  // App-level toast for short results (e.g. "Settings saved"). It renders
+  // above every sheet and outlives the component that triggered it.
+  const [toast, setToast] = useState(null);
+  const toastSeqRef = useRef(0);
+  const showToast = useCallback((next) => {
+    toastSeqRef.current += 1;
+    setToast({ type: "info", ...next, id: toastSeqRef.current });
+  }, []);
+  const dismissToast = useCallback((id) => {
+    setToast((current) => (current && (id === undefined || current.id === id) ? null : current));
+  }, []);
+
   const ensureTimeSeconds = useCallback((timeStr) => {
     if (!timeStr) return timeStr;
     return timeStr.split(":").length === 2 ? `${timeStr}:00` : timeStr;
@@ -116,20 +130,20 @@ export const TimeTrackerProvider = ({ children }) => {
     return `${timeStr}:00`;
   }, []);
 
+  // Normalized "HH:MM"; every hours/overtime calculation depends on it, so
+  // changing it in Settings gives these callbacks a new identity and all
+  // memoized consumers (Timesheet rows, Dashboard, LeaveCalculator) recompute.
+  const breakStartTime =
+    normalizeTime(userPreferencesContext?.employee?.breakStartTime) || "13:00";
+
   const calculateHoursWorked = useCallback(
-    (intervals, date) => {
-      const breakStartTimeStr = userPreferencesContext?.employee?.breakStartTime || "13:00";
-      return calculateHoursWorkedFromIntervals(intervals, breakStartTimeStr);
-    },
-    [userPreferencesContext],
+    (intervals, date) => calculateHoursWorkedFromIntervals(intervals, breakStartTime),
+    [breakStartTime],
   );
 
   const calculateHoursSpentOutside = useCallback(
-    (intervals) => {
-      const breakStartTimeStr = userPreferencesContext?.employee?.breakStartTime || "13:00";
-      return calculateHoursSpentOutsideFromIntervals(intervals, breakStartTimeStr);
-    },
-    [userPreferencesContext],
+    (intervals) => calculateHoursSpentOutsideFromIntervals(intervals, breakStartTime),
+    [breakStartTime],
   );
 
   const recalculateEntryFields = useCallback(
@@ -597,6 +611,43 @@ export const TimeTrackerProvider = ({ children }) => {
     timeEntryContext,
   ]);
 
+  // When the break start time changes, refresh the stored per-entry totals
+  // (hoursWorked / extraHours / hoursSpentOutside) that exports, the calendar
+  // fallback and the HR compare read, so nothing keeps the old values.
+  // Local only: time-entry sync compares intervals, not these fields, and
+  // each entry's cloud row is refreshed the next time it is saved.
+  const lastBreakStartRef = useRef(breakStartTime);
+  useEffect(() => {
+    if (lastBreakStartRef.current === breakStartTime) return;
+    lastBreakStartRef.current = breakStartTime;
+    if (!timeEntryContext.entries?.length) return;
+    const close = (a, b) => Math.abs((Number(a) || 0) - (Number(b) || 0)) < 1e-9;
+    // Functional update so a concurrent load/sync is never overwritten.
+    timeEntryContext.setEntries((current = []) => {
+      let changed = false;
+      const next = current.map((entry) => {
+        const intervals = Array.isArray(entry.intervals) ? entry.intervals : [];
+        if (intervals.length === 0 || !intervals.every((i) => i && i.in && i.out)) {
+          return entry;
+        }
+        const r = recalculateEntryFields(entry);
+        if (
+          close(r.hoursWorked, entry.hoursWorked) &&
+          close(r.extraHours, entry.extraHours) &&
+          close(r.extraHoursWithFactor, entry.extraHoursWithFactor) &&
+          close(r.hoursSpentOutside, entry.hoursSpentOutside)
+        ) {
+          return entry;
+        }
+        changed = true;
+        return r;
+      });
+      return changed ? next : current;
+    });
+    // Only a break-time change should trigger this.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [breakStartTime]);
+
   useEffect(() => {
     if (isAuthenticated && currentUser) {
       setIsContextReady(true);
@@ -1035,6 +1086,9 @@ export const TimeTrackerProvider = ({ children }) => {
       ensureTimeSeconds,
       isContextReady,
       showAlert,
+      showToast,
+      dismissToast,
+      breakStartTime,
       confirmModal,
       setConfirmModal,
       alertModal,
@@ -1068,6 +1122,9 @@ export const TimeTrackerProvider = ({ children }) => {
       ensureTimeSeconds,
       isContextReady,
       showAlert,
+      showToast,
+      dismissToast,
+      breakStartTime,
       confirmModal,
       alertModal,
       showBackupReminder,
@@ -1106,6 +1163,7 @@ export const TimeTrackerProvider = ({ children }) => {
           <ExportModal onClose={() => setShowBackupExportModal(false)} />
         )}
       </Suspense>
+      <AppToast toast={toast} onDismiss={dismissToast} />
       <AlertModal
         isOpen={alertModal.isOpen}
         message={alertModal.message}

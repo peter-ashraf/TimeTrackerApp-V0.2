@@ -172,3 +172,13 @@ test('extractBreaksFromIntervals and calculateHoursWorkedFromIntervals accept st
   assert.deepEqual(breaks, [{ in: '12:00:00', out: '12:30:00' }]);
   assert.equal(calculateHoursWorkedFromIntervals(rawIntervals), 8.5);
 });
+
+test('break start time: HH:MM and HH:MM:SS give the same day total, and a new start changes it', () => {
+  // 09:00-13:30, break 13:30-14:00, 14:00-18:00
+  const intervals = [{ in: '09:00:00', out: '13:30:00' }, { in: '14:00:00', out: '18:00:00' }];
+  const at1300 = calculateHoursWorkedFromIntervals(intervals, '13:00');
+  const at1330 = calculateHoursWorkedFromIntervals(intervals, '13:30');
+  assert.equal(calculateHoursWorkedFromIntervals(intervals, '13:30:00'), at1330);
+  assert.equal(at1300, 8.5); // gap is outside the 13:00-13:30 window: unpaid
+  assert.equal(at1330, 9); // gap is inside the 13:30-14:00 window: paid
+});

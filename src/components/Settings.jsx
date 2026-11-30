@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import ConfirmModal from "./ConfirmModal";
 import { useTimeTracker } from "../context/TimeTrackerContext";
 import { useSupabaseAuth, supabase } from "../context/SupabaseAuthContext";
@@ -15,6 +15,18 @@ import AlertModal from "./AlertModal";
 import ConflictResolutionModal from "./ConflictResolutionModal";
 import { setSimpleEncryptedItem } from "../utils/simple-encryption";
 import { useUserPreferences } from "../context/UserPreferencesContext";
+import {
+  saveLocalWorkFields,
+  setWorkFieldsPending,
+  isProfileSaveConfirmed,
+  normalizeTime,
+} from "../utils/profilePrefs";
+import {
+  detectSettingsChanges,
+  buildSaveResult,
+  coerceBreakTime,
+  formatBreakTimeTyping,
+} from "../utils/settingsSave";
 import { notificationManager } from "../utils/notificationManager";
 import CustomSelect from "./CustomSelect";
 import { APP_ICONS, appIconHandoffUrl, getAppIcon, setAppIcon } from "../utils/appIcon";
@@ -355,11 +367,39 @@ function SpokeCancelBtn() {
   const close = useSheetClose();
   return <button type="button" className="spoke-btn-outline" onClick={close}>Cancel</button>;
 }
+// Waits for the save to finish (showing "Saving…"), then closes the sheet.
+// The result itself is shown by an app-level toast, so it stays visible after
+// the sheet closes. onSave may return { keepOpen: true } (validation errors).
 function SpokeSaveBtn({ onSave, children }) {
   const close = useSheetClose();
+  const [saving, setSaving] = useState(false);
+  const busyRef = useRef(false);
+  const handleClick = async (e) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setSaving(true);
+    let result;
+    try {
+      result = await onSave(e);
+    } catch (error) {
+      result = { keepOpen: true, error };
+    } finally {
+      busyRef.current = false;
+      setSaving(false);
+    }
+    if (!result?.keepOpen) close();
+  };
   return (
-    <button type="button" className="spoke-btn-primary" onClick={(e) => { onSave(e); close(); }}>
-      {children ?? 'Save Changes'}
+    <button
+      type="button"
+      className="spoke-btn-primary"
+      onClick={handleClick}
+      disabled={saving}
+      aria-busy={saving}
+    >
+      {saving ? (
+        <><i className="fa-solid fa-spinner fa-spin" aria-hidden="true" style={{ marginRight: 8 }} />Saving…</>
+      ) : (children ?? 'Save Changes')}
     </button>
   );
 }
@@ -385,6 +425,7 @@ function Settings() {
     clearAllData,
     confirmModal,
     setConfirmModal,
+    showToast,
     setCurrentPeriod,
     deleteEntry,
     setEntries,
@@ -414,7 +455,7 @@ function Settings() {
     employee.workDaysPerWeek ?? 5,
   );
   const [breakStartTime, setBreakStartTime] = useState(
-    employee.breakStartTime ?? "13:00",
+    normalizeTime(employee.breakStartTime) ?? "13:00",
   );
 
   // Leave settings form
@@ -1034,7 +1075,7 @@ function Settings() {
     setDailyHours(employee.dailyHours ?? 9);
     setMonthlyHours(employee.monthlyHours ?? 187);
     setWorkDaysPerWeek(employee.workDaysPerWeek ?? 5);
-    setBreakStartTime(employee.breakStartTime ?? "13:00");
+    setBreakStartTime(normalizeTime(employee.breakStartTime) ?? "13:00");
   }, [employee]);
 
   useEffect(() => {
@@ -1119,13 +1160,17 @@ function Settings() {
     }
   }, [employeeType]);
 
+  // Save flow: validate -> detect changes -> apply locally at once (so every
+  // total recomputes immediately) -> push to Supabase with a time limit ->
+  // report the result in an app-level toast that outlives the sheet.
+  // Returns { ok, keepOpen } for SpokeSaveBtn (keepOpen on validation errors).
   const handleSaveAll = async (e, options = {}) => {
     if (e && e.preventDefault) {
       e.preventDefault();
     }
-    
+    const forceReminderSave = options.forceReminderSave === true;
+
     try {
-      const forceReminderSave = options.forceReminderSave === true;
       if (forceReminderSave) {
         setReminderSaveStatus({
           type: "saving",
@@ -1140,6 +1185,7 @@ function Settings() {
       const parsedDailyHours = parseFloat(dailyHours) || 9;
       const parsedWorkDaysPerWeek = parseFloat(workDaysPerWeek) || 5;
       const parsedMonthlyHours = parseFloat(monthlyHours) || 187;
+      const normalizedBreakStartTime = coerceBreakTime(breakStartTime);
       const normalizedReminderStartTime =
         normalizeReminderTime(reminderStartTime);
       const finalReminderCount =
@@ -1162,8 +1208,10 @@ function Settings() {
         parsedWorkDaysPerWeek,
         parsedMonthlyHours,
       );
+      if (!normalizedBreakStartTime) {
+        errors.push("Daily Break Start must be a valid time (HH:MM, 00:00–23:59)");
+      }
 
-      // If validation fails, show errors
       if (errors.length > 0) {
         if (forceReminderSave) {
           setReminderSaveStatus({
@@ -1180,222 +1228,111 @@ function Settings() {
           showCancel: false,
           onConfirm: () => setConfirmModal((prev) => ({ ...prev, isOpen: false })),
         });
-        return; // Stop - don't save
+        return { ok: false, keepOpen: true };
       }
 
-      // Check what changed (exclude salary if it's hidden) - use original employee state
-      const originalName = employee?.name;
-      const nameChanged = name !== originalName;
+      // Type-tolerant comparison against the saved values ("13:30" equals
+      // "13:30:00", "5000" equals 5000, a missing count equals the default).
+      const changes = detectSettingsChanges({
+        form: {
+          name,
+          salary: parsedSalary,
+          employeeType,
+          dailyHours: parsedDailyHours,
+          workDaysPerWeek: parsedWorkDaysPerWeek,
+          monthlyHours: parsedMonthlyHours,
+          breakStartTime: normalizedBreakStartTime,
+          annualVacation: parsedVacation,
+          sickDays: parsedSickDays,
+          remindersEnabled,
+          reminderStartTime: normalizedReminderStartTime,
+          reminderCount: finalReminderCount,
+          reminderInterval: finalReminderInterval,
+        },
+        employee,
+        leaveSettings,
+        reminderSettings,
+        hideSalary,
+      });
+      const changed = new Set(changes.map((c) => c.key));
 
-      const salaryChanged = !hideSalary && parsedSalary !== employee?.salary;
-      const vacationChanged = parsedVacation !== leaveSettings?.annualVacation;
-      const sickDaysChanged = parsedSickDays !== leaveSettings?.sickDays;
-      const employeeTypeChanged = employeeType !== employee?.employeeType;
-      const dailyHoursChanged = parsedDailyHours !== employee?.dailyHours;
-      const workDaysPerWeekChanged =
-        parsedWorkDaysPerWeek !== employee?.workDaysPerWeek;
-      const monthlyHoursChanged = parsedMonthlyHours !== employee?.monthlyHours;
-      const breakStartTimeChanged = breakStartTime !== employee?.breakStartTime;
-
-      const remindersEnabledChanged =
-        remindersEnabled !== reminderSettings?.enabled;
-      const reminderStartTimeChanged =
-        normalizedReminderStartTime !==
-        normalizeReminderTime(reminderSettings?.startTime);
-      const reminderCountChanged =
-        finalReminderCount !== Number(reminderSettings?.reminderCount);
-      const reminderIntervalChanged =
-        finalReminderInterval !== Number(reminderSettings?.intervalMinutes);
-
-      const anyChanges =
-        nameChanged ||
-        salaryChanged ||
-        vacationChanged ||
-        sickDaysChanged ||
-        employeeTypeChanged ||
-        dailyHoursChanged ||
-        workDaysPerWeekChanged ||
-        monthlyHoursChanged ||
-        breakStartTimeChanged ||
-        remindersEnabledChanged ||
-        reminderStartTimeChanged ||
-        reminderCountChanged ||
-        reminderIntervalChanged ||
-        forceReminderSave;
-
-      // If nothing changed, alert user
-      if (!anyChanges) {
-        if (forceReminderSave) {
-          setReminderSaveStatus({
-            type: "info",
-            message: "Reminder settings are already up to date.",
-          });
-        }
-        setConfirmModal({
-          isOpen: true,
-          title: "No Changes Detected",
-          message: "You haven't made any changes to save.",
+      if (changes.length === 0 && !forceReminderSave) {
+        setBreakStartTime(normalizedBreakStartTime); // tidy "13:30:00" -> "13:30"
+        showToast({
           type: "info",
-          confirmText: "OK",
-          showCancel: false,
-          onConfirm: () => setConfirmModal((prev) => ({ ...prev, isOpen: false })),
+          title: "No changes to save",
+          message: "Your settings are already up to date.",
         });
-        return;
+        return { ok: true, changed: false };
       }
 
-      // Build list of what changed (exclude salary if hidden)
-      const changedItems = [];
-      if (nameChanged) changedItems.push(`• Name: ${employee?.name} → ${name}`);
-      if (salaryChanged)
-        changedItems.push(`• Salary: ${employee?.salary} → ${parsedSalary}`);
-      if (employeeTypeChanged)
-        changedItems.push(
-          `• Employee Type: ${employee?.employeeType} → ${employeeType}`,
+      const trimmedName = name.trim();
+      const nameChanged = changed.has("name");
+      const saveName = nameChanged && trimmedName.length > 0;
+      const salaryChanged = changed.has("salary");
+      const vacationChanged = changed.has("annualVacation");
+      const sickDaysChanged = changed.has("sickDays");
+      const workFieldsChanged = [
+        "employeeType",
+        "dailyHours",
+        "workDaysPerWeek",
+        "monthlyHours",
+        "breakStartTime",
+      ].some((k) => changed.has(k));
+      const reminderChanged =
+        forceReminderSave ||
+        ["remindersEnabled", "reminderStartTime", "reminderCount", "reminderInterval"].some((k) =>
+          changed.has(k),
         );
-      if (dailyHoursChanged)
-        changedItems.push(
-          `• Daily Hours: ${employee?.dailyHours} → ${parsedDailyHours}`,
-        );
-      if (workDaysPerWeekChanged)
-        changedItems.push(
-          `• Work Days/Week: ${employee?.workDaysPerWeek} → ${parsedWorkDaysPerWeek}`,
-        );
-      if (monthlyHoursChanged)
-        changedItems.push(
-          `• Monthly Hours: ${employee?.monthlyHours} → ${parsedMonthlyHours}`,
-        );
-      if (breakStartTimeChanged)
-        changedItems.push(
-          `• Break Start Time: ${employee?.breakStartTime} → ${breakStartTime}`,
-        );
-      if (vacationChanged)
-        changedItems.push(
-          `• Vacation Days: ${leaveSettings?.annualVacation} → ${parsedVacation}`,
-        );
-      if (sickDaysChanged)
-        changedItems.push(
-          `• Sick Days: ${leaveSettings?.sickDays} → ${parsedSickDays}`,
-        );
-      if (remindersEnabledChanged)
-        changedItems.push(
-          `• Check-in Reminders: ${reminderSettings?.enabled ? "On" : "Off"} → ${remindersEnabled ? "On" : "Off"}`,
-        );
-      if (reminderStartTimeChanged)
-        changedItems.push(
-          `• Reminder Start Time: ${normalizeReminderTime(reminderSettings?.startTime)} → ${normalizedReminderStartTime}`,
-        );
-      if (forceReminderSave && changedItems.length === 0) {
-        changedItems.push("• Reminder settings synced to cloud");
-      }
 
-      // Save all data (preserves unchanged values automatically, excludes salary if hidden)
       const employeeData = {
-        name: name.trim(),
+        name: trimmedName,
         employeeType: employeeType,
         dailyHours: parsedDailyHours,
         monthlyHours: parsedMonthlyHours,
         workDaysPerWeek: parsedWorkDaysPerWeek,
-        breakStartTime: breakStartTime,
+        breakStartTime: normalizedBreakStartTime,
       };
       if (!hideSalary) {
         employeeData.salary = parsedSalary;
       }
-
-      // IMPORTANT: Save to database FIRST before updating local state
-      // This prevents conflicts with TimeTrackerContext's auto-save useEffect
-      // Set flag to prevent auto-save during manual name changes
-      localStorage.setItem("manualNameChange", "true");
-
-      // Save display name: update the app immediately (state + localStorage),
-      // then push full_name to Supabase. A cloud failure is surfaced in the
-      // result modal and retried on next load (displayNameCloudPending).
-      let displayNameCloudWarning = "";
-      if (nameChanged && name.trim()) {
-        const trimmedName = name.trim();
-        localStorage.setItem("userDisplayName", trimmedName);
-        localStorage.setItem("userDisplayNameTimestamp", Date.now().toString());
-        localStorage.setItem("displayNameCloudPending", "true");
-        setEmployee((prev) => ({ ...prev, name: trimmedName }));
-
-        if (currentUser) {
-          try {
-            const savedProfile = await supabaseData.saveUserProfile(currentUser.id, {
-              full_name: trimmedName,
-              username: currentUser.username,
-              employee_type: employeeType,
-              daily_hours: parsedDailyHours,
-              monthly_hours: parsedMonthlyHours,
-              work_days_per_week: parsedWorkDaysPerWeek,
-              break_start_time: breakStartTime,
-            });
-
-            if (!savedProfile) {
-              displayNameCloudWarning =
-                "Your display name was saved on this device, but Supabase did not confirm the update. It will be retried next time the app loads.";
-            } else {
-              localStorage.removeItem("displayNameCloudPending");
-              // Set flag to disable background sync permanently (until page refresh)
-              localStorage.setItem("disableBackgroundSync", "true");
-            }
-          } catch (error) {
-            console.error(
-              "[Settings] Failed to save display name to database:",
-              error.message,
-            );
-            displayNameCloudWarning = `Your display name was saved on this device, but could not be saved to Supabase (${error.message || "unknown error"}). It will be retried next time the app loads.`;
-          }
-        } else {
-          displayNameCloudWarning =
-            "Your display name was saved on this device only (not signed in to Supabase).";
-        }
-
-        // Clear manual name change flag after save is complete
-        setTimeout(() => {
-          localStorage.removeItem("manualNameChange");
-        }, 1000);
-      } else {
-        // Only save employee type fields if name didn't change but other fields did
-        if (
-          employeeTypeChanged ||
-          dailyHoursChanged ||
-          workDaysPerWeekChanged ||
-          monthlyHoursChanged ||
-          breakStartTimeChanged
-        ) {
-          if (currentUser) {
-            try {
-              const result = await supabaseData.saveUserProfile(currentUser.id, {
-                employee_type: employeeType,
-                daily_hours: parsedDailyHours,
-                monthly_hours: parsedMonthlyHours,
-                work_days_per_week: parsedWorkDaysPerWeek,
-                break_start_time: breakStartTime,
-              });
-            } catch (error) {
-              console.error(
-                "[Settings] Failed to save employee settings to database:",
-                error,
-              );
-            }
-          }
-        }
-      }
-
       const nextLeaveSettings = {
         ...leaveSettings,
         annualVacation: parsedVacation,
         sickDays: parsedSickDays,
       };
-      let leaveSettingsCloudWarning = "";
+      const nextReminderSettings = {
+        enabled: remindersEnabled,
+        startTime: normalizedReminderStartTime,
+        reminderCount: finalReminderCount,
+        intervalMinutes: finalReminderInterval,
+        timezone:
+          reminderSettings?.timezone ||
+          Intl.DateTimeFormat().resolvedOptions().timeZone ||
+          "UTC",
+      };
 
+      // ── 1. Apply and persist locally first ─────────────────────────────
+      // The work fields stay "pending" until Supabase confirms them.
+      if (workFieldsChanged && currentUser) {
+        saveLocalWorkFields(currentUser.id, employeeData);
+        setWorkFieldsPending(currentUser.id, true);
+      }
+      if (saveName) {
+        localStorage.setItem("userDisplayName", trimmedName);
+        localStorage.setItem("userDisplayNameTimestamp", Date.now().toString());
+        localStorage.setItem("displayNameCloudPending", "true");
+      }
+      if (salaryChanged && currentUser) {
+        setSimpleEncryptedItem(`salary_${currentUser.id}`, parsedSalary, currentUser.username);
+      }
       if ((vacationChanged || sickDaysChanged) && currentUser) {
-        const leaveSettingsKey = `leaveSettings_${currentUser.id}`;
         localStorage.setItem(
           getLeaveSettingsUpdatedAtKey(currentUser.id),
           String(Date.now()),
         );
         setSimpleEncryptedItem(
-          leaveSettingsKey,
+          `leaveSettings_${currentUser.id}`,
           nextLeaveSettings,
           currentUser.username,
         );
@@ -1403,153 +1340,195 @@ function Settings() {
           `leaveSettings_${currentUser.id}`,
           nextLeaveSettings,
         );
-
-        try {
-          const savedLeaveSettings = await supabaseData.saveLeaveSettings(
-            currentUser.id,
-            {
-              annual_vacation: nextLeaveSettings.annualVacation,
-              sick_days: nextLeaveSettings.sickDays,
-              personal_days: nextLeaveSettings.personalDays,
-              used_vacation_days: nextLeaveSettings.usedVacationDays,
-              used_sick_days: nextLeaveSettings.usedSickDays,
-              used_personal_days: nextLeaveSettings.usedPersonalDays,
-            },
-            { timeoutMs: REMINDER_SAVE_TIMEOUT_MS },
-          );
-          if (!savedLeaveSettings) {
-            leaveSettingsCloudWarning =
-              "Leave settings were saved on this device, but Supabase did not confirm the update.";
-          }
-        } catch (error) {
-          leaveSettingsCloudWarning =
-            error.message ||
-            "Leave settings were saved on this device, but Supabase did not update.";
-        }
       }
 
-      // NOW update local state after database save (or queue)
+      // Update app state now: header name, Timesheet/Dashboard totals and the
+      // Leave Calculator recompute from these immediately.
       setEmployee((prev) => ({ ...prev, ...employeeData }));
+      setBreakStartTime(normalizedBreakStartTime);
       setLeaveSettings(nextLeaveSettings);
       setAnnualVacation(nextLeaveSettings.annualVacation);
       setSickDays(nextLeaveSettings.sickDays);
       setLeaveInputsDirty(false);
+      if (reminderChanged) {
+        setReminderSettings((prev) => ({ ...prev, ...nextReminderSettings }));
+      }
 
-      // Update reminder settings
-      if (
-        remindersEnabledChanged ||
-        reminderStartTimeChanged ||
-        reminderCountChanged ||
-        reminderIntervalChanged ||
-        forceReminderSave
-      ) {
-        const nextReminderSettings = {
-          enabled: remindersEnabled,
-          startTime: normalizedReminderStartTime,
-          reminderCount: finalReminderCount,
-          intervalMinutes: finalReminderInterval,
-          timezone:
-            reminderSettings?.timezone ||
-            Intl.DateTimeFormat().resolvedOptions().timeZone ||
-            "UTC",
+      // ── 2. Push to Supabase in parallel, each bounded by a timeout ──────
+      const warnings = [];
+      const cloudTasks = [];
+
+      if (currentUser && (saveName || workFieldsChanged)) {
+        const profilePayload = {
+          employee_type: employeeType,
+          daily_hours: parsedDailyHours,
+          monthly_hours: parsedMonthlyHours,
+          work_days_per_week: parsedWorkDaysPerWeek,
+          break_start_time: normalizedBreakStartTime,
         };
+        if (saveName) {
+          profilePayload.full_name = trimmedName;
+          profilePayload.username = currentUser.username;
+        }
+        cloudTasks.push(
+          withTimeout(
+            supabaseData.saveUserProfile(currentUser.id, profilePayload),
+            REMINDER_SAVE_TIMEOUT_MS,
+            "Saving your profile to Supabase timed out",
+          ).then(
+            (savedProfile) => {
+              if (!savedProfile) {
+                warnings.push(
+                  "Your changes were saved on this device, but Supabase did not confirm the update. They will be retried next time the app loads.",
+                );
+                return;
+              }
+              if (saveName) {
+                localStorage.removeItem("displayNameCloudPending");
+                localStorage.setItem("disableBackgroundSync", "true");
+              }
+              if (workFieldsChanged) {
+                if (isProfileSaveConfirmed(savedProfile)) {
+                  setWorkFieldsPending(currentUser.id, false);
+                } else {
+                  const dropped = savedProfile._droppedColumns;
+                  warnings.push(
+                    `${dropped.includes("break_start_time") ? "Break Start Time" : "Some work settings"} could not be saved to Supabase: the profiles table has no column "${dropped.join('", "')}". It is kept on this device only. Run database/add-break-start-time.sql in Supabase.`,
+                  );
+                }
+              }
+            },
+            (error) => {
+              console.error("[Settings] Failed to save profile to Supabase:", error);
+              warnings.push(
+                `Saved on this device, but not to Supabase (${error?.message || "unknown error"}). It will be retried next time the app loads.`,
+              );
+            },
+          ),
+        );
+      } else if (!currentUser && saveName) {
+        warnings.push("Your display name was saved on this device only (not signed in).");
+      }
 
-        setReminderSettings((prev) => ({
-          ...prev,
-          ...nextReminderSettings,
-        }));
+      if ((vacationChanged || sickDaysChanged) && currentUser) {
+        cloudTasks.push(
+          withTimeout(
+            supabaseData.saveLeaveSettings(
+              currentUser.id,
+              {
+                annual_vacation: nextLeaveSettings.annualVacation,
+                sick_days: nextLeaveSettings.sickDays,
+                personal_days: nextLeaveSettings.personalDays,
+                used_vacation_days: nextLeaveSettings.usedVacationDays,
+                used_sick_days: nextLeaveSettings.usedSickDays,
+                used_personal_days: nextLeaveSettings.usedPersonalDays,
+              },
+              { timeoutMs: REMINDER_SAVE_TIMEOUT_MS },
+            ),
+            REMINDER_SAVE_TIMEOUT_MS,
+            "Saving leave settings to Supabase timed out",
+          ).then(
+            (saved) => {
+              if (!saved) {
+                warnings.push(
+                  "Leave settings were saved on this device, but Supabase did not confirm the update.",
+                );
+              }
+            },
+            (error) => {
+              warnings.push(
+                error?.message ||
+                  "Leave settings were saved on this device, but Supabase did not update.",
+              );
+            },
+          ),
+        );
+      }
 
-        if (currentUser) {
-          try {
-            await withTimeout(
-              supabaseData.saveReminderPreferences(currentUser.id, {
-                enabled: nextReminderSettings.enabled,
-                start_time: nextReminderSettings.startTime,
-                reminder_count: nextReminderSettings.reminderCount,
-                interval_minutes: nextReminderSettings.intervalMinutes,
-                timezone: nextReminderSettings.timezone,
-              }),
-              REMINDER_SAVE_TIMEOUT_MS,
-              "Reminder settings save timed out. Please check your connection and try again.",
+      let reminderCloudError = null;
+      if (reminderChanged && currentUser) {
+        cloudTasks.push(
+          withTimeout(
+            supabaseData.saveReminderPreferences(currentUser.id, {
+              enabled: nextReminderSettings.enabled,
+              start_time: nextReminderSettings.startTime,
+              reminder_count: nextReminderSettings.reminderCount,
+              interval_minutes: nextReminderSettings.intervalMinutes,
+              timezone: nextReminderSettings.timezone,
+            }),
+            REMINDER_SAVE_TIMEOUT_MS,
+            "Reminder settings save timed out. Please check your connection and try again.",
+          ).catch((error) => {
+            reminderCloudError = error;
+            warnings.push(
+              error?.message ||
+                "Reminder settings were saved locally, but Supabase did not update.",
             );
-          } catch (error) {
-            if (forceReminderSave) {
-              setReminderSaveStatus({
+          }),
+        );
+      }
+
+      await Promise.all(cloudTasks);
+
+      if (forceReminderSave) {
+        setReminderSaveStatus(
+          reminderCloudError
+            ? {
                 type: "error",
                 message:
-                  error.message ||
+                  reminderCloudError.message ||
                   "Reminder settings were saved locally, but Supabase did not update.",
-              });
-            }
-            leaveSettingsCloudWarning = (leaveSettingsCloudWarning ? leaveSettingsCloudWarning + "\n" : "") + 
-              (error.message || "Reminder settings were saved locally, but Supabase did not update.");
-          }
-        }
-
-        if (forceReminderSave) {
-          setReminderSaveStatus({
-            type: "success",
-            message: `Reminder settings saved at ${new Date().toLocaleTimeString([], {
-              hour: "2-digit",
-              minute: "2-digit",
-            })}.`,
-          });
-        }
+              }
+            : {
+                type: "success",
+                message: `Reminder settings saved at ${new Date().toLocaleTimeString([], {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}.`,
+              },
+        );
       }
 
-      // ✅ IMMEDIATE SAVE: Force immediate salary save to localStorage
-      if (salaryChanged && !hideSalary && currentUser) {
-        const salaryKey = `salary_${currentUser.id}`;
-        // Save using the same encryption method as the TimeTrackerContext
-        setSimpleEncryptedItem(salaryKey, parsedSalary, currentUser.username);
+      // Queued database saves mean the device is (or was) offline.
+      let queue = [];
+      try {
+        queue = JSON.parse(localStorage.getItem("dbSaveQueue") || "[]");
+      } catch (_) {
+        queue = [];
+      }
+      if (Array.isArray(queue) && queue.length > 0) {
+        warnings.push(
+          "Database connectivity issues detected. Changes will sync when connection is restored.",
+        );
       }
 
-      // Show success with what changed
-      let summaryMessage;
-      if (changedItems.length === 1) {
-        // Single change - simple message
-        const item = changedItems[0].replace("• ", "");
-        summaryMessage = item;
-      } else {
-        // Multiple changes - formatted list
-        summaryMessage = `${changedItems.length} settings updated:\n\n${changedItems.join("\n")}`;
+      const result = buildSaveResult({ changes, warnings });
+      if (changes.length === 0) {
+        // forceReminderSave with nothing changed: still confirm the sync.
+        result.type = warnings.length ? "warning" : "success";
+        result.title = warnings.length ? "Settings saved with warnings" : "Settings saved";
+        result.items = ["Reminder settings synced to cloud"];
       }
-
-      // Check if there are queued database saves to add warning
-      const queue = JSON.parse(localStorage.getItem("dbSaveQueue") || "[]");
-      if (queue.length > 0) {
-        summaryMessage +=
-          "\n\n⚠️ Note: Database connectivity issues detected. Changes will sync when connection is restored.";
-      }
-
-      if (leaveSettingsCloudWarning) {
-        summaryMessage += `\n\nWarning: ${leaveSettingsCloudWarning}`;
-      }
-
-      if (displayNameCloudWarning) {
-        summaryMessage += `\n\nWarning: ${displayNameCloudWarning}`;
-      }
-
-      setConfirmModal({
-        isOpen: true,
-        title: "✓ Settings Saved",
-        message: summaryMessage,
-        type: queue.length > 0 || leaveSettingsCloudWarning || displayNameCloudWarning ? "warning" : "success",
-        confirmText: "OK",
-        showCancel: false,
-        onConfirm: () => setConfirmModal((prev) => ({ ...prev, isOpen: false })),
-      });
+      showToast(result);
+      return { ok: true, changed: true };
     } catch (error) {
       console.error("[Settings] Unhandled error during save:", error);
+      if (forceReminderSave) {
+        setReminderSaveStatus({
+          type: "error",
+          message: error?.message || "Reminder settings were not saved.",
+        });
+      }
       setConfirmModal({
         isOpen: true,
         title: "❌ Error Saving Settings",
-        message: `An unexpected error occurred while saving: ${error.message}`,
+        message: `An unexpected error occurred while saving: ${error?.message || error}`,
         type: "danger",
         confirmText: "OK",
         showCancel: false,
         onConfirm: () => setConfirmModal((prev) => ({ ...prev, isOpen: false })),
       });
+      return { ok: false, keepOpen: true };
     }
   };
 
@@ -2189,29 +2168,19 @@ function Settings() {
                   </div>
                   <div className="spoke-row-control">
                     <input
-                      type="tel"
-                      placeholder="HH:MM:SS"
+                      type="text"
+                      inputMode="numeric"
+                      placeholder="HH:MM"
+                      aria-label="Daily break start time (HH:MM, 24-hour)"
+                      maxLength={8}
                       className="bento-input"
                       value={breakStartTime || ''}
-                      onChange={(e) => {
-                        const val = e.target.value.replace(/\D/g, '');
-                        let res = '';
-                        if (val.length > 0) res += val.substring(0, 2);
-                        if (val.length > 2) res += ':' + val.substring(2, 4);
-                        if (val.length > 4) res += ':' + val.substring(4, 6);
-                        setBreakStartTime(res);
-                      }}
+                      onChange={(e) => setBreakStartTime(formatBreakTimeTyping(e.target.value))}
                       onBlur={(e) => {
-                        const val = e.target.value.replace(/\D/g, '');
-                        if (!val) return;
-                        let res = '';
-                        if (val.length === 1) res = `0${val}:00:00`;
-                        else if (val.length === 2) res = `${val}:00:00`;
-                        else if (val.length === 3) res = `${val.substring(0,2)}:0${val.substring(2,3)}:00`;
-                        else if (val.length === 4) res = `${val.substring(0,2)}:${val.substring(2,4)}:00`;
-                        else if (val.length === 5) res = `${val.substring(0,2)}:${val.substring(2,4)}:0${val.substring(4,5)}`;
-                        else if (val.length >= 6) res = `${val.substring(0,2)}:${val.substring(2,4)}:${val.substring(4,6)}`;
-                        setBreakStartTime(res);
+                        // "1330", "13:30:00", "9:05" -> "13:30" / "09:05"; an
+                        // invalid value is left as typed for validation.
+                        const coerced = coerceBreakTime(e.target.value);
+                        if (coerced) setBreakStartTime(coerced);
                       }}
                       required
                     />
@@ -2234,7 +2203,7 @@ function Settings() {
           </div>
           <div className="spoke-footer">
             <SpokeCancelBtn />
-            <SpokeSaveBtn onSave={(e) => { hapticFeedback.buttonClick(); handleSaveAll(e); }}>Save Changes</SpokeSaveBtn>
+            <SpokeSaveBtn onSave={(e) => { hapticFeedback.buttonClick(); return handleSaveAll(e); }}>Save Changes</SpokeSaveBtn>
           </div>
         </ModalShell>
       )}
@@ -2379,7 +2348,7 @@ function Settings() {
           </div>
           <div className="spoke-footer">
             <SpokeCancelBtn />
-            <SpokeSaveBtn onSave={(e) => { hapticFeedback.buttonClick(); handleSaveAll(e, { forceReminderSave: true }); }}>Save</SpokeSaveBtn>
+            <SpokeSaveBtn onSave={(e) => { hapticFeedback.buttonClick(); return handleSaveAll(e, { forceReminderSave: true }); }}>Save</SpokeSaveBtn>
           </div>
         </ModalShell>
       )}
