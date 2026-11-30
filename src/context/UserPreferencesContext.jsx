@@ -250,8 +250,10 @@ export const UserPreferencesProvider = ({ children }) => {
       setTimeout(async () => {
         if (navigator.onLine && currentUser && !currentUser.isLocalOnly) {
           try {
-            const [profileData, leaveSettingsData, reminderData] =
-              await Promise.all([
+            // allSettled: a failing/slow leave or reminder fetch must not skip
+            // the profile branch (display-name and work-field self-heal).
+            const [profileRes, leaveRes, reminderRes] =
+              await Promise.allSettled([
                 supabaseData.getUserProfile(currentUser.id).catch((err) => {
                   if (
                     err.message?.includes("Unauthorized") ||
@@ -292,6 +294,15 @@ export const UserPreferencesProvider = ({ children }) => {
                   }),
               ]);
 
+            const profileData =
+              profileRes.status === "fulfilled" ? profileRes.value : null;
+            if (profileRes.status === "rejected") {
+              console.warn(
+                "Profile fetch failed; display name and work fields not synced:",
+                profileRes.reason?.message || profileRes.reason,
+              );
+            }
+
             if (profileData) {
               // Check if user recently changed name locally (within last 5 seconds)
               const lastNameChange = localStorage.getItem(
@@ -321,6 +332,10 @@ export const UserPreferencesProvider = ({ children }) => {
                   })
                   .then((saved) => {
                     if (saved) localStorage.removeItem("displayNameCloudPending");
+                    else
+                      console.warn(
+                        "Display name self-heal not confirmed by Supabase (null result); will retry on next load",
+                      );
                   })
                   .catch((err) =>
                     console.warn("Display name self-heal failed:", err?.message),
@@ -353,6 +368,11 @@ export const UserPreferencesProvider = ({ children }) => {
                   .then((saved) => {
                     if (saved && !saved._droppedColumns?.length) {
                       setWorkFieldsPending(currentUser.id, false);
+                    } else {
+                      console.warn(
+                        "Work fields self-heal not fully confirmed by Supabase; will retry on next load",
+                        saved?._droppedColumns,
+                      );
                     }
                   })
                   .catch((err) =>
@@ -371,6 +391,15 @@ export const UserPreferencesProvider = ({ children }) => {
                 ...workResolved.fields,
               }));
             }
+
+            // Failed leave/reminder fetches: keep local data (never treat a
+            // failure as "no row", which would initialize the cloud rows).
+            const failedFetch = [leaveRes, reminderRes].find(
+              (r) => r.status === "rejected",
+            );
+            if (failedFetch) throw failedFetch.reason;
+            const leaveSettingsData = leaveRes.value;
+            const reminderData = reminderRes.value;
 
             if (leaveSettingsData) {
               const normalizedCloudLeaveSettings =
@@ -494,6 +523,9 @@ export const UserPreferencesProvider = ({ children }) => {
             isInitialSyncCompleted.current = true;
           }
         } else {
+          console.warn(
+            "Cloud preference sync skipped (offline or local-only user)",
+          );
           isInitialSyncCompleted.current = true;
         }
       }, 300);
