@@ -24,7 +24,6 @@ import RefreshIndicator from "./components/RefreshIndicator";
 
 import ConfirmModal from "./components/ConfirmModal";
 
-import NetworkStatus from "./components/NetworkStatus";
 
 import ConflictResolutionModal from "./components/ConflictResolutionModal";
 
@@ -841,7 +840,6 @@ function App() {
                 )}
 
                 <RefreshIndicator lastRefreshed={lastRefreshed} />
-                <NetworkStatus onRefresh={handleSyncFromCloud} />
                 <AppUpdatePrompt />
 
                 {/* Scroll to Top Button - Completely outside all containers */}
