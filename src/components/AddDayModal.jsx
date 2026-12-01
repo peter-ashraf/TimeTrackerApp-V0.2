@@ -178,7 +178,10 @@ function AddDayModal({ onClose }) {
 
   return (
     <>
-      <GlassSheet onClose={onClose} title="Request Time Off / Add Day" contentClassName="add-day-modal" dismissible={false}>
+      <GlassSheet onClose={onClose} title="Request Time Off / Add Day" contentClassName="add-day-modal">
+        <div className="modal-header">
+          <h2>Request Time Off / Add Day</h2>
+        </div>
         <div className="modal-body bento-modal-grid" style={{ display: 'grid' }}>
           
           {/* Day Type Selection */}

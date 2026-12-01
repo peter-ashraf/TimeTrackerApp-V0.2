@@ -67,6 +67,11 @@
 }
 
 /* Global Mobile Responsiveness Adjustments */
+/* Global UI scale: rem-based sizes (text, buttons, paddings) shrink ~10% together. */
+html {
+  font-size: 90%;
+}
+
 @media (max-width: 768px) {
   :root {
     --screen-padding: 16px;

@@ -234,9 +234,10 @@ function UserSettingsModal({ isOpen, onClose, defaultTab = 'username' }) {
   };
 
   return (
-    <GlassSheet onClose={onClose} title="User Settings" contentClassName="user-settings-modal" dismissible={false}>
+    <GlassSheet onClose={onClose} title="User Settings" contentClassName="user-settings-modal">
       <div className="user-settings-header">
-                <p className="user-settings-subtitle">Manage your account credentials and session</p>
+        <div className="user-settings-icon"><i className="fa-solid fa-gear"></i> User Settings</div>
+        <p className="user-settings-subtitle">Manage your account credentials and session</p>
       </div>
 
       <div className="user-settings-tabs">

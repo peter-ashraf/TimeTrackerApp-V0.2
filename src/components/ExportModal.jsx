@@ -21,7 +21,7 @@ import {
 import hapticFeedback from '../utils/hapticFeedback';
 
 import '../styles/export-modal-enhanced.css';
-import { Switch } from 'glisse';
+import AppSwitch from './AppSwitch';
 import { isWorkedDay } from '../utils/entryType';
 import { extractBreaksFromIntervals } from '../hooks/useCalculations';
 
@@ -1220,8 +1220,9 @@ function ExportModal({ onClose }) {
       {exportFormat === 'pdf' && (
         <div className="export-toggle-container">
           <div className="export-toggle-wrapper">
-            <Switch
-              aria-label="Include charts in PDF"
+            <AppSwitch
+              variant="export"
+              ariaLabel="Include charts in PDF"
               checked={includeCharts}
               onCheckedChange={(checked) => {
                 hapticFeedback.toggleSwitch();
@@ -1300,8 +1301,9 @@ function ExportModal({ onClose }) {
         <>
           <div className="export-toggle-container">
             <div className="export-toggle-wrapper">
-              <Switch
-                aria-label="Detailed view"
+              <AppSwitch
+                variant="export"
+                ariaLabel="Detailed view"
                 checked={detailedView}
                 onCheckedChange={(checked) => {
                   hapticFeedback.toggleSwitch();

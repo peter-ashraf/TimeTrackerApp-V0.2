@@ -8,6 +8,14 @@ import '../styles/app-toast.css';
 const ICONS = { success: 'fa-circle-check', info: 'fa-circle-info', warning: 'fa-triangle-exclamation', error: 'fa-circle-xmark' };
 export const TOAST_DURATIONS = { success: 3000, info: 3000, warning: 7000, error: 8000 };
 
+// A Glisse sheet is a modal <dialog> in the top layer, which paints above anything on <body>.
+// Showing the toast as a manual popover lifts it into the top layer too (above the open
+// dialog), and it stays in <body>, so it outlives the sheet that triggered it.
+const showOnTopLayer = (el) => {
+  if (!el || typeof el.showPopover !== 'function') return;
+  try { if (!el.matches(':popover-open')) el.showPopover(); } catch { /* falls back to z-index */ }
+};
+
 function AppToast({ toast, onDismiss }) {
   useEffect(() => {
     if (!toast) return undefined;
@@ -24,6 +32,8 @@ function AppToast({ toast, onDismiss }) {
   return createPortal(
     <div
       key={toast.id}
+      popover="manual"
+      ref={showOnTopLayer}
       className={`app-toast app-toast-${type}`}
       role={type === 'error' || type === 'warning' ? 'alert' : 'status'}
       aria-live={type === 'error' || type === 'warning' ? 'assertive' : 'polite'}

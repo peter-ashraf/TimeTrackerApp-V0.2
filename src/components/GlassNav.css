@@ -1,0 +1,65 @@
+/* Liquid Glass tab bar, styled to the app: cyan accent, icons only on mobile. */
+.bento-glass-nav {
+  pointer-events: auto;
+}
+
+/* Intensity scale (set by data-glass-intensity on <html>; see utils/glassPrefs.js). */
+:root {
+  --glass-sheet-alpha: 0.3;
+  --glass-sheet-blur: 28px;
+  --glass-nav-alpha: 0.16;
+}
+:root[data-glass-intensity="low"] {
+  --glass-sheet-alpha: 0.55;
+  --glass-sheet-blur: 14px;
+  --glass-nav-alpha: 0.4;
+}
+:root[data-glass-intensity="high"] {
+  --glass-sheet-alpha: 0.14;
+  --glass-sheet-blur: 42px;
+  --glass-nav-alpha: 0.07;
+}
+
+/* Glisse accent = the app's cyan (active tab, switches). */
+:root {
+  --lg-fill: var(--accent-cyan, #00f0ff);
+  --lg-on: var(--accent-cyan, #00f0ff);
+}
+
+.bento-bottom-nav {
+  --lg-field-glass: rgb(255 255 255 / var(--glass-nav-alpha));
+  --lg-field-saturate: 2.2;
+}
+:root[data-theme="dark"] .bento-bottom-nav {
+  --lg-field-glass: rgb(110 110 110 / calc(var(--glass-nav-alpha) * 0.6));
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .bento-bottom-nav {
+    --lg-field-glass: rgb(110 110 110 / calc(var(--glass-nav-alpha) * 0.6));
+  }
+}
+.bento-glass-nav .lg-tab-bar-glass {
+  --lg-blur: var(--glass-sheet-blur);
+}
+
+@media (max-width: 768px) {
+  .bento-glass-nav {
+    --lg-tab-width: 60px;
+    --lg-tab-height: 48px;
+  }
+  .bento-glass-nav .bento-nav-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .bento-glass-nav .lg-tab-icon > svg,
+  .bento-glass-nav .lg-tab-icon > i {
+    font-size: 22px;
+  }
+}
