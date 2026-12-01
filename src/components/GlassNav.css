@@ -43,7 +43,7 @@
 }
 
 @media (max-width: 768px) {
-  .bento-glass-nav {
+  .lg-tab-bar.bento-glass-nav[data-icons] {
     --lg-tab-width: 60px;
     --lg-tab-height: 48px;
   }
@@ -61,5 +61,31 @@
   .bento-glass-nav .lg-tab-icon > svg,
   .bento-glass-nav .lg-tab-icon > i {
     font-size: 22px;
+  }
+}
+
+/* The app's global `button:focus` ring would stay on the tab that was clicked (focus does not
+   follow a drag to another tab), leaving two tabs looking selected. Selection is drawn by
+   Glisse; keyboard focus keeps Glisse's own :focus-visible outline. */
+.bento-glass-nav .lg-tab:focus:not(:focus-visible) {
+  box-shadow: none;
+  outline: none;
+}
+
+/* Desktop: room for icon + label, no cramped items. */
+@media (min-width: 769px) {
+  .lg-tab-bar.bento-glass-nav[data-icons] {
+    --lg-tab-width: 112px;
+    --lg-tab-height: 56px;
+    --lg-tab-inset: 6px;
+  }
+  .bento-glass-nav .lg-tab-icon > svg,
+  .bento-glass-nav .lg-tab-icon > i {
+    font-size: 20px;
+  }
+  .lg-tab-bar.bento-glass-nav[data-icons] :is(.lg-tab, .lg-tab-copy) {
+    font-size: 13px;
+    font-weight: 600;
+    gap: 4px;
   }
 }
