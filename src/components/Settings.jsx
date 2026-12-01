@@ -29,6 +29,8 @@ import {
 } from "../utils/settingsSave";
 import { notificationManager } from "../utils/notificationManager";
 import CustomSelect from "./CustomSelect";
+import AppSwitch from "./AppSwitch";
+import { useGlassPrefs, setGlassEnabled, setGlassIntensity } from "../utils/glassPrefs";
 import { APP_ICONS, appIconHandoffUrl, getAppIcon, setAppIcon } from "../utils/appIcon";
 import {
   clearPendingTimeEntrySync,
@@ -535,6 +537,7 @@ function Settings() {
   const [isNotificationBusy, setIsNotificationBusy] = useState(false);
 
   // Haptic feedback state
+  const glass = useGlassPrefs();
   const [hapticEnabled, setHapticEnabled] = useState(
     hapticFeedback.isEnabled(),
   );
@@ -2027,6 +2030,42 @@ function Settings() {
               </div>
             </div>
             <div className="spoke-section">
+              <div className="spoke-section-label">Liquid Glass</div>
+              <div className="spoke-card">
+                <div className="spoke-row">
+                  <div className="spoke-row-left">
+                    <span className="spoke-row-label">Liquid glass</span>
+                    <span className="spoke-row-hint">Translucent tab bar, sheets and switches. Off uses solid surfaces.</span>
+                  </div>
+                  <AppSwitch ariaLabel="Liquid glass" checked={glass.enabled} onCheckedChange={(checked) => setGlassEnabled(checked)} />
+                </div>
+                {glass.enabled && (
+                  <>
+                    <div className="spoke-row">
+                      <div className="spoke-row-left">
+                        <span className="spoke-row-label">Intensity</span>
+                        <span className="spoke-row-hint">Higher is more see-through with stronger blur</span>
+                      </div>
+                    </div>
+                    <div className="spoke-row" role="group" aria-label="Liquid glass intensity" style={{ flexWrap: 'wrap', gap: 8, justifyContent: 'flex-start' }}>
+                    <button type="button" aria-pressed={glass.intensity === 'low'} onClick={() => setGlassIntensity('low')}
+                      style={{ padding: '6px 14px', borderRadius: '999px', fontSize: '0.82rem', fontWeight: 700, background: glass.intensity === 'low' ? 'var(--accent-cyan)' : 'var(--bg-tertiary)', color: glass.intensity === 'low' ? '#000' : 'var(--text-secondary)', border: 'none', cursor: 'pointer' }}>
+                      Low
+                    </button>
+                    <button type="button" aria-pressed={glass.intensity === 'medium'} onClick={() => setGlassIntensity('medium')}
+                      style={{ padding: '6px 14px', borderRadius: '999px', fontSize: '0.82rem', fontWeight: 700, background: glass.intensity === 'medium' ? 'var(--accent-cyan)' : 'var(--bg-tertiary)', color: glass.intensity === 'medium' ? '#000' : 'var(--text-secondary)', border: 'none', cursor: 'pointer' }}>
+                      Medium
+                    </button>
+                    <button type="button" aria-pressed={glass.intensity === 'high'} onClick={() => setGlassIntensity('high')}
+                      style={{ padding: '6px 14px', borderRadius: '999px', fontSize: '0.82rem', fontWeight: 700, background: glass.intensity === 'high' ? 'var(--accent-cyan)' : 'var(--bg-tertiary)', color: glass.intensity === 'high' ? '#000' : 'var(--text-secondary)', border: 'none', cursor: 'pointer' }}>
+                      High
+                    </button>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+            <div className="spoke-section">
               <div className="spoke-section-label">App Icon</div>
               <div className="spoke-card">
                 <div className="spoke-row" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(84px, 1fr))', gap: 12 }}>
@@ -2224,10 +2263,7 @@ function Settings() {
                     <span className="spoke-row-label">Enable Reminders</span>
                     <span className="spoke-row-hint">Daily automated check-in notifications</span>
                   </div>
-                  <label className="bento-toggle-wrapper">
-                    <input type="checkbox" checked={remindersEnabled} onChange={(e) => setRemindersEnabled(e.target.checked)} />
-                    <span className="bento-toggle-track" />
-                  </label>
+                  <AppSwitch ariaLabel="Enable Reminders" checked={remindersEnabled} onCheckedChange={(checked) => setRemindersEnabled(checked)} />
                 </div>
                 {remindersEnabled && (
                   <>
@@ -2327,10 +2363,7 @@ function Settings() {
                     <span className="spoke-row-label">Haptic Feedback</span>
                     <span className="spoke-row-hint">{hapticFeedback.isSupported() ? 'Vibration on button taps' : '⚠️ Not supported on this device'}</span>
                   </div>
-                  <label className="bento-toggle-wrapper">
-                    <input type="checkbox" checked={hapticEnabled} disabled={!hapticFeedback.isSupported()} onChange={() => { hapticFeedback.toggleSwitch(); handleHapticToggle(); }} />
-                    <span className="bento-toggle-track" />
-                  </label>
+                  <AppSwitch ariaLabel="Haptic Feedback" checked={hapticEnabled} disabled={!hapticFeedback.isSupported()} onCheckedChange={() => { hapticFeedback.toggleSwitch(); handleHapticToggle(); }} />
                 </div>
                 {hapticEnabled && hapticFeedback.isSupported() && (
                   <div className="spoke-row">

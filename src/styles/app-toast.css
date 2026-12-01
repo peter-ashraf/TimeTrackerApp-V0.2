@@ -53,3 +53,12 @@
   .app-toast { animation: none; }
 }
 .spoke-btn-primary[aria-busy="true"] { opacity: 0.75; cursor: progress; }
+
+/* Shown as a popover (top layer): drop the browser's popover box defaults. */
+.app-toast[popover] {
+  right: auto;
+  bottom: auto;
+  margin: 0;
+  height: auto;
+  overflow: visible;
+}

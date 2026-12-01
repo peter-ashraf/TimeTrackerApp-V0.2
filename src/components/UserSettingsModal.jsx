@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useSupabaseAuth } from '../context/SupabaseAuthContext';
 import { useTimeTracker } from '../context/TimeTrackerContext';
 import { useUserPreferences } from '../context/UserPreferencesContext';
-import ModalShell from './ModalShell';
+import GlassSheet from './GlassSheet';
 import CustomSelect from './CustomSelect';
 import '../styles/user-settings-modal.css';
 
@@ -234,7 +234,7 @@ function UserSettingsModal({ isOpen, onClose, defaultTab = 'username' }) {
   };
 
   return (
-    <ModalShell onClose={onClose} contentClassName="user-settings-modal" closeOnOverlay={false}>
+    <GlassSheet onClose={onClose} title="User Settings" contentClassName="user-settings-modal">
       <div className="user-settings-header">
         <div className="user-settings-icon"><i className="fa-solid fa-gear"></i> User Settings</div>
         <p className="user-settings-subtitle">Manage your account credentials and session</p>
@@ -629,7 +629,7 @@ function UserSettingsModal({ isOpen, onClose, defaultTab = 'username' }) {
           </button>
         )}
       </div>
-    </ModalShell>
+    </GlassSheet>
   );
 }
 

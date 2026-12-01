@@ -95,7 +95,11 @@ function ModalShell({ onClose, children, contentClassName = '', closeOnOverlay =
     return modalContent;
   }
 
-  return createPortal(modalContent, document.body);
+  // A Glisse sheet is a modal <dialog> in the browser's top layer, which paints above anything
+  // on <body> whatever its z-index. A modal opened from inside one (alerts, confirms) is
+  // portalled into that dialog so it stays visible and clickable.
+  const portalTarget = document.querySelector('dialog[open]') || document.body;
+  return createPortal(modalContent, portalTarget);
 }
 
 export default ModalShell;
