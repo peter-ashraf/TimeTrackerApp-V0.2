@@ -1,0 +1,25 @@
+/* Neutralise the old bottom-sheet box (.modal-content) now that Glisse draws the sheet. */
+.modal-content.glass-sheet-content.glass-sheet-content {
+  width: 100% !important;
+  max-width: none !important;
+  /* Fit inside the sheet below its title bar so the footer buttons stay on screen. */
+  height: min(calc(92dvh - 112px), 720px) !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  animation: none !important;
+  transform: none !important;
+  position: relative;
+}
+
+.glass-sheet-content .modal-footer {
+  display: flex;
+  gap: 12px;
+}
+
+.glass-sheet-content .modal-footer .btn {
+  flex: 1;
+}

@@ -3,7 +3,7 @@ import Calendar from 'react-calendar';
 import 'react-calendar/dist/Calendar.css';
 import { useTimeTracker } from '../context/TimeTrackerContext';
 import { useTimeEntry } from '../context/TimeEntryContext';
-import ModalShell from './ModalShell';
+import GlassSheet from './GlassSheet';
 import AlertModal from './AlertModal';
 import CustomSelect from './CustomSelect';
 import '../styles/add-day-modal.css';
@@ -178,10 +178,7 @@ function AddDayModal({ onClose }) {
 
   return (
     <>
-      <ModalShell onClose={onClose} closeOnOverlay={false} contentClassName="add-day-modal">
-        <div className="modal-header">
-          <h2>Request Time Off / Add Day</h2>
-        </div>
+      <GlassSheet onClose={onClose} title="Request Time Off / Add Day" contentClassName="add-day-modal" dismissible={false}>
         <div className="modal-body bento-modal-grid" style={{ display: 'grid' }}>
           
           {/* Day Type Selection */}
@@ -259,7 +256,7 @@ function AddDayModal({ onClose }) {
             {isSaving ? 'Adding...' : `Add ${selectedDates.length === 1 ? 'Day' : 'Days'}`}
           </button>
         </div>
-      </ModalShell>
+      </GlassSheet>
 
       <AlertModal
         isOpen={alertModal.isOpen}

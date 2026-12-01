@@ -21,6 +21,7 @@ import {
 import hapticFeedback from '../utils/hapticFeedback';
 
 import '../styles/export-modal-enhanced.css';
+import { Switch } from 'glisse';
 import { isWorkedDay } from '../utils/entryType';
 import { extractBreaksFromIntervals } from '../hooks/useCalculations';
 
@@ -1219,17 +1220,14 @@ function ExportModal({ onClose }) {
       {exportFormat === 'pdf' && (
         <div className="export-toggle-container">
           <div className="export-toggle-wrapper">
-            <label className="export-toggle-switch">
-              <input
-                type="checkbox"
-                checked={includeCharts}
-                onChange={(e) => {
-                  hapticFeedback.toggleSwitch();
-                  setIncludeCharts(e.target.checked);
-                }}
-              />
-              <span className="export-toggle-slider"></span>
-            </label>
+            <Switch
+              aria-label="Include charts in PDF"
+              checked={includeCharts}
+              onCheckedChange={(checked) => {
+                hapticFeedback.toggleSwitch();
+                setIncludeCharts(checked);
+              }}
+            />
             <span className="export-toggle-label">
                 <i className={`fa-solid ${includeCharts ? 'fa-chart-line' : 'fa-align-left'}`} aria-hidden="true"></i>
                 {includeCharts ? 'Include Charts' : 'Text Only'}
@@ -1302,17 +1300,14 @@ function ExportModal({ onClose }) {
         <>
           <div className="export-toggle-container">
             <div className="export-toggle-wrapper">
-              <label className="export-toggle-switch">
-                <input
-                  type="checkbox"
-                  checked={detailedView}
-                  onChange={(e) => {
-                    hapticFeedback.toggleSwitch();
-                    setDetailedView(e.target.checked);
-                  }}
-                />
-                <span className="export-toggle-slider"></span>
-              </label>
+              <Switch
+                aria-label="Detailed view"
+                checked={detailedView}
+                onCheckedChange={(checked) => {
+                  hapticFeedback.toggleSwitch();
+                  setDetailedView(checked);
+                }}
+              />
               <span className="export-toggle-label">
                 <i className={`fa-solid ${detailedView ? 'fa-list-check' : 'fa-table-list'}`} aria-hidden="true"></i>
                 {detailedView ? 'Detailed View' : 'Simple View'}

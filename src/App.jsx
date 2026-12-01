@@ -785,6 +785,7 @@ function App() {
                 <div
                   className="main-content"
                   data-scrollable
+                  data-glisse-backdrop
                   style={{
                     paddingTop: "64px",
                     paddingBottom: "calc(100px + env(safe-area-inset-bottom, 0px))",

@@ -29,6 +29,7 @@ import {
 } from "../utils/settingsSave";
 import { notificationManager } from "../utils/notificationManager";
 import CustomSelect from "./CustomSelect";
+import { Switch } from "glisse";
 import { APP_ICONS, appIconHandoffUrl, getAppIcon, setAppIcon } from "../utils/appIcon";
 import {
   clearPendingTimeEntrySync,
@@ -2224,10 +2225,7 @@ function Settings() {
                     <span className="spoke-row-label">Enable Reminders</span>
                     <span className="spoke-row-hint">Daily automated check-in notifications</span>
                   </div>
-                  <label className="bento-toggle-wrapper">
-                    <input type="checkbox" checked={remindersEnabled} onChange={(e) => setRemindersEnabled(e.target.checked)} />
-                    <span className="bento-toggle-track" />
-                  </label>
+                  <Switch aria-label="Enable Reminders" checked={remindersEnabled} onCheckedChange={(checked) => setRemindersEnabled(checked)} />
                 </div>
                 {remindersEnabled && (
                   <>
@@ -2327,10 +2325,7 @@ function Settings() {
                     <span className="spoke-row-label">Haptic Feedback</span>
                     <span className="spoke-row-hint">{hapticFeedback.isSupported() ? 'Vibration on button taps' : '⚠️ Not supported on this device'}</span>
                   </div>
-                  <label className="bento-toggle-wrapper">
-                    <input type="checkbox" checked={hapticEnabled} disabled={!hapticFeedback.isSupported()} onChange={() => { hapticFeedback.toggleSwitch(); handleHapticToggle(); }} />
-                    <span className="bento-toggle-track" />
-                  </label>
+                  <Switch aria-label="Haptic Feedback" checked={hapticEnabled} disabled={!hapticFeedback.isSupported()} onCheckedChange={() => { hapticFeedback.toggleSwitch(); handleHapticToggle(); }} />
                 </div>
                 {hapticEnabled && hapticFeedback.isSupported() && (
                   <div className="spoke-row">
