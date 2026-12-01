@@ -8,6 +8,12 @@ import {
   getPendingTimeEntrySyncStatus,
   getPendingTimeEntryDeletesStatus,
 } from '../utils/timeEntrySyncStatus';
+import {
+  pickStatusBanner,
+  OFFLINE_GRACE_MS,
+  OFFLINE_BANNER_MS,
+  BACK_ONLINE_MS,
+} from '../utils/statusBanner';
 import '../styles/offline-indicator.css';
 
 const SYNC_STATUS_EVENT = 'time-entry-sync-status-changed';
@@ -24,9 +30,11 @@ const OfflineIndicator = ({
   const { currentUser } = useSupabaseAuth();
   const { lastRefreshed } = useTimeEntry();
 
-  const [showFullBanner, setShowFullBanner] = useState(false);
-  const [wasOnline, setWasOnline] = useState(true);
+  const [showOfflineBanner, setShowOfflineBanner] = useState(false);
   const [showBackOnline, setShowBackOnline] = useState(false);
+  // True once the current outage lasted past the grace period, so that
+  // "Back online" only appears after a real outage the user was told about.
+  const offlineConfirmedRef = useRef(false);
   const [showSyncPopover, setShowSyncPopover] = useState(false);
   const [pendingLocalCount, setPendingLocalCount] = useState(0);
   const statusContainerRef = useRef(null);
@@ -67,33 +75,30 @@ const OfflineIndicator = ({
     };
   }, [showSyncPopover]);
 
-  // Handle offline state changes
+  // Handle offline state changes. Every timer is cleared when the state
+  // flips again, so a quick offline/online blip shows nothing.
   useEffect(() => {
-    if (!isOnline && wasOnline) {
-      // Just went offline - show full banner
-      setShowFullBanner(true);
-
-      // Auto-dismiss after 5 seconds
-      const timer = setTimeout(() => {
-        setShowFullBanner(false);
-      }, 5000);
-
-      return () => clearTimeout(timer);
-    } else if (isOnline && !wasOnline) {
-      // Just came online - show "Back Online" flash
-      setShowBackOnline(true);
-      setShowFullBanner(false);
-
-      // Hide "Back Online" flash after 3 seconds
-      const timer = setTimeout(() => {
-        setShowBackOnline(false);
-      }, 3000);
-
-      return () => clearTimeout(timer);
+    if (!isOnline) {
+      setShowBackOnline(false);
+      let hideTimer;
+      const showTimer = setTimeout(() => {
+        offlineConfirmedRef.current = true;
+        setShowOfflineBanner(true);
+        hideTimer = setTimeout(() => setShowOfflineBanner(false), OFFLINE_BANNER_MS);
+      }, OFFLINE_GRACE_MS);
+      return () => {
+        clearTimeout(showTimer);
+        clearTimeout(hideTimer);
+      };
     }
 
-    setWasOnline(isOnline);
-  }, [isOnline, wasOnline]);
+    setShowOfflineBanner(false);
+    if (!offlineConfirmedRef.current) return undefined;
+    offlineConfirmedRef.current = false;
+    setShowBackOnline(true);
+    const timer = setTimeout(() => setShowBackOnline(false), BACK_ONLINE_MS);
+    return () => clearTimeout(timer);
+  }, [isOnline]);
 
   // Toggle Sync Popover when header status pill is clicked
   const handleStatusPillClick = () => {
@@ -144,6 +149,17 @@ const OfflineIndicator = ({
   };
 
   const totalPendingBadge = (queuedRequests || 0) + pendingLocalCount;
+
+  // Only one top banner at a time: they all sit fixed at the top of the
+  // screen and used to stack on top of each other.
+  const activeBanner = pickStatusBanner({
+    isOnline,
+    showOfflineBanner,
+    showBackOnline,
+    isSyncing,
+    queuedRequests,
+    isSlowConnection,
+  });
 
   const formatLastSynced = () => {
     if (!lastRefreshed) return 'Not pulled yet';
@@ -248,21 +264,21 @@ const OfflineIndicator = ({
       </div>
 
       {/* Back Online Flash */}
-      {showBackOnline && (
-        <div className="back-online-flash">
+      {activeBanner === 'back-online' && (
+        <div className="back-online-flash" role="status">
           <div className="back-online-content">
             <span className="back-online-icon">✅</span>
             <div className="back-online-text">
               <strong>Back Online</strong>
-              <p>Your data has been synced</p>
+              <p>Your connection is back</p>
             </div>
           </div>
         </div>
       )}
 
       {/* Full Offline Banner */}
-      {!isOnline && showFullBanner && (
-        <div className="offline-banner">
+      {activeBanner === 'offline' && (
+        <div className="offline-banner" role="status">
           <div className="offline-banner-content">
             <span className="offline-banner-icon">📴</span>
             <div className="offline-banner-text">
@@ -288,7 +304,7 @@ const OfflineIndicator = ({
       )}
 
       {/* Sync notification when coming back online with queued items */}
-      {isOnline && queuedRequests > 0 && !isSyncing && (
+      {activeBanner === 'queued' && (
         <div className="sync-notification">
           <div className="sync-notification-content">
             <span className="sync-icon">🔄</span>
@@ -308,8 +324,8 @@ const OfflineIndicator = ({
       )}
 
       {/* Syncing indicator */}
-      {isSyncing && (
-        <div className="syncing-indicator">
+      {activeBanner === 'syncing' && (
+        <div className="syncing-indicator" role="status">
           <div className="syncing-content">
             <span className="syncing-icon">🔄</span>
             <div className="syncing-text">
@@ -321,8 +337,8 @@ const OfflineIndicator = ({
       )}
 
       {/* Slow connection warning */}
-      {isOnline && isSlowConnection && (
-        <div className="slow-connection-warning">
+      {activeBanner === 'slow' && (
+        <div className="slow-connection-warning" role="status">
           <div className="slow-connection-content">
             <span className="slow-connection-icon">🐢</span>
             <div className="slow-connection-text">

@@ -625,3 +625,12 @@ body[data-theme="light"] .sync-popover-badge {
   background: rgba(225, 29, 72, 0.12);
   color: #e11d48;
 }
+
+/* Keep the top banners clear of the iPhone notch / status bar. */
+.back-online-flash,
+.offline-banner,
+.slow-connection-warning,
+.sync-notification,
+.syncing-indicator {
+  padding-top: env(safe-area-inset-top, 0px);
+}
