@@ -1,5 +1,15 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import '../styles/session-toast.css';
+
+const showOnTopLayer = (el) => {
+  if (!el || typeof el.showPopover !== 'function') return;
+  try {
+    if (!el.matches(':popover-open')) el.showPopover();
+  } catch {
+    /* falls back to z-index */
+  }
+};
 
 const SessionToast = ({ isVisible, message, onClose, onToastClick, actionLabel, onAction, actionBusy = false }) => {
   const [isAnimating, setIsAnimating] = useState(false);
@@ -14,8 +24,10 @@ const SessionToast = ({ isVisible, message, onClose, onToastClick, actionLabel, 
 
   if (!isVisible && !isAnimating) return null;
 
-  return (
-    <div 
+  const toastEl = (
+    <div
+      popover="manual"
+      ref={isVisible ? showOnTopLayer : undefined}
       className={`session-toast ${isVisible ? 'show' : 'hide'}`}
       onClick={onToastClick}
       role="alert"
@@ -39,7 +51,7 @@ const SessionToast = ({ isVisible, message, onClose, onToastClick, actionLabel, 
             {actionLabel}
           </button>
         )}
-        <button 
+        <button
           className="toast-close-btn"
           onClick={(e) => {
             e.stopPropagation();
@@ -52,6 +64,9 @@ const SessionToast = ({ isVisible, message, onClose, onToastClick, actionLabel, 
       </div>
     </div>
   );
+
+  if (typeof document === 'undefined') return toastEl;
+  return createPortal(toastEl, document.body);
 };
 
 export default SessionToast;
