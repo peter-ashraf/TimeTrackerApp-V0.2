@@ -29,6 +29,9 @@ import ConflictResolutionModal from "./components/ConflictResolutionModal";
 
 import AppUpdatePrompt from "./components/AppUpdatePrompt";
 import BottomNav from "./components/BottomNav";
+import { GlassOrb, GlassScrollEdge, GlassStage } from "@pavlonekrasov/liquid-glass-web";
+import { useGlassPrefs } from "./utils/glassPrefs";
+import { LGW_CHROME_PORTAL_ID, LiquidGlassStage } from "./hooks/useLiquidStage";
 
 import "./styles/app-transitions.css";
 
@@ -76,6 +79,7 @@ function App() {
     lastRefreshed,
     entries,
     theme,
+    activeTheme,
     setLastRefreshed,
     setRefreshing,
     isSaving,
@@ -84,6 +88,9 @@ function App() {
     syncFromCloud,
     showAlert,
   } = useTimeTracker();
+
+  const { enabled: glassEnabled } = useGlassPrefs();
+  const isDarkTheme = activeTheme !== "light";
 
   const {
     currentUser,
@@ -611,8 +618,8 @@ function App() {
   }, []);
 
   useEffect(() => {
-    document.documentElement.setAttribute("data-theme", theme);
-  }, [theme]);
+    document.documentElement.setAttribute("data-theme", activeTheme || (theme === "light" ? "light" : "dark"));
+  }, [activeTheme, theme]);
 
   useEffect(() => {
     const shouldNavigateToExport = localStorage.getItem("navigateToExport");
@@ -743,187 +750,213 @@ function App() {
           isAuthenticated ? (
             isAppLoading ? (
               <AppLoading />
-            ) : (
-              <div
-                className={`app bento-theme ${isSwiping ? "swiping" : ""}`}
-                ref={containerRef}
-                onTouchStart={handleTouchStart}
-                onTouchMove={handleTouchMove}
-                onTouchEnd={handleTouchEnd}
-                style={{
-                  minHeight: "100dvh",
-
-                  display: "flex",
-
-                  flexDirection: "column",
-                }}
-              >
-                <Header
-                  currentView={currentView}
-                  setCurrentView={setCurrentView}
-                  isHeaderCollapsed={isHeaderCollapsed}
-                  onRefresh={handleSyncFromCloud}
-                  onSyncToCloud={handleSyncToCloud}
-                  onSyncFromCloud={handleSyncFromCloud}
-                  style={{
-                    position: "fixed",
-
-                    top: 0,
-
-                    left: 0,
-
-                    right: 0,
-
-                    zIndex: 1000,
-
-                    background: "var(--color-surface)",
-
-                    borderBottom: "1px solid var(--color-border)",
-                  }}
-                />
-
+            ) : (() => {
+              const appScene = (
                 <div
-                  className="main-content"
-                  data-scrollable
-                  data-glisse-backdrop
+                  className={`app bento-theme ${isSwiping ? "swiping" : ""}`}
+                  ref={containerRef}
+                  onTouchStart={handleTouchStart}
+                  onTouchMove={handleTouchMove}
+                  onTouchEnd={handleTouchEnd}
                   style={{
-                    paddingTop: "64px",
-                    paddingBottom: "calc(100px + env(safe-area-inset-bottom, 0px))",
-                    flex: 1,
-                    minWidth: 0,
-                    maxWidth: "100%",
-                    overflowY: "auto",
-                    WebkitOverflowScrolling: "touch",
+                    minHeight: "100dvh",
+                    display: "flex",
+                    flexDirection: "column",
+                    position: "relative",
                   }}
                 >
-                  <Suspense fallback={<DashboardSkeleton />}>
-                    <div
-                      className={`view-container dashboard-container ${currentView === "dashboard" ? "active" : ""}`}
-                      data-scrollable
-                    >
-                      <Dashboard />
+                  {glassEnabled && (
+                    <div className="lg-ambient-bg" aria-hidden="true">
+                      <div className="lg-ambient-orb lg-ambient-orb--cyan" />
+                      <div className="lg-ambient-orb lg-ambient-orb--purple" />
                     </div>
-                  </Suspense>
+                  )}
 
-                  <Suspense fallback={<div>Loading timesheet...</div>}>
-                    <div
-                      className={`view-container timesheet-container ${currentView === "timesheet" ? "active" : ""}`}
-                      data-scrollable
-                      style={{ overflowX: 'visible', overflowY: 'visible' }}
-                    >
-                      <Timesheet setCurrentView={setCurrentView} />
-                    </div>
-                  </Suspense>
+                  {!glassEnabled && (
+                    <Header
+                      currentView={currentView}
+                      setCurrentView={setCurrentView}
+                      isHeaderCollapsed={isHeaderCollapsed}
+                      onRefresh={handleSyncFromCloud}
+                      onSyncToCloud={handleSyncToCloud}
+                      onSyncFromCloud={handleSyncFromCloud}
+                      style={{
+                        position: "fixed",
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        zIndex: 1000,
+                        background: "var(--color-surface)",
+                        borderBottom: "1px solid var(--color-border)",
+                      }}
+                    />
+                  )}
 
-                  <Suspense fallback={<div>Loading settings...</div>}>
-                    <div
-                      className={`view-container settings-container ${currentView === "settings" ? "active" : ""}`}
-                      data-scrollable
-                    >
-                      <Settings />
-                    </div>
-                  </Suspense>
-                </div>
-
-                <BottomNav currentView={currentView} setCurrentView={setCurrentView} />
-
-                {isConflictModalOpen && (
-                  <ConflictResolutionModal
-                    conflicts={pendingConflicts}
-                    syncDirection={syncDirection}
-                    onResolve={(resolutions) => {
-                      if (conflictResolver) {
-                        conflictResolver(resolutions);
-                      }
-                    }}
-                    onClose={closeConflictModal}
-                  />
-                )}
-
-                <RefreshIndicator lastRefreshed={lastRefreshed} />
-                <AppUpdatePrompt />
-
-                {/* Scroll to Top Button - Completely outside all containers */}
-
-                {(showScrollTop || isHidingScrollTop) && (
-                  <button
-                    onClick={() => {
-                      window.scrollTo({ top: 0, behavior: "smooth" });
-
-                      setIsHidingScrollTop(true);
-
-                      setTimeout(() => setIsHidingScrollTop(false), 300);
-                    }}
+                  <div
+                    className="main-content"
+                    data-scrollable
+                    data-glisse-backdrop
+                    data-lgw-scroll-container={glassEnabled ? "true" : undefined}
                     style={{
-                      position: "fixed",
-
-                      bottom: "30px",
-
-                      right: "30px",
-
-                      width: "50px",
-
-                      height: "50px",
-
-                      borderRadius: "50%",
-
-                      border: "none",
-
-                      cursor: "pointer",
-
-                      alignItems: "center",
-
-                      justifyContent: "center",
-
-                      fontSize: "20px",
-
-                      boxShadow: "0 4px 12px rgba(0, 0, 0, 0.3)",
-
-                      transition: "all 0.3s ease, opacity 0.3s ease",
-
-                      zIndex: 1000,
-
-                      opacity: isHidingScrollTop ? 0 : 0.5,
-
-                      transform: isHidingScrollTop
-                        ? "translateY(20px)"
-                        : "translateY(0)",
-
-                      animation: !isHidingScrollTop
-                        ? "fadeIn 0.3s ease-in"
-                        : "none",
-
-                      pointerEvents: isHidingScrollTop ? "none" : "auto",
+                      paddingTop: "64px",
+                      paddingBottom: "calc(100px + env(safe-area-inset-bottom, 0px))",
+                      flex: 1,
+                      minWidth: 0,
+                      maxWidth: "100%",
+                      overflowY: "auto",
+                      WebkitOverflowScrolling: "touch",
+                      position: "relative",
+                      zIndex: 1,
                     }}
-                    onMouseEnter={(e) => {
-                      if (!isHidingScrollTop) {
-                        e.target.style.transform = "scale(1.1)";
-
-                        e.target.style.boxShadow =
-                          "0 6px 16px rgba(0, 0, 0, 0.4)";
-
-                        e.target.style.opacity = "0.8";
-                      }
-                    }}
-                    onMouseLeave={(e) => {
-                      if (!isHidingScrollTop) {
-                        e.target.style.transform = "scale(1)";
-
-                        e.target.style.boxShadow =
-                          "0 4px 12px rgba(0, 0, 0, 0.3)";
-
-                        e.target.style.opacity = "0.5";
-                      }
-                    }}
-                    aria-label="Scroll to top"
                   >
-                    ↑
-                  </button>
-                )}
+                    <Suspense fallback={<DashboardSkeleton />}>
+                      <div
+                        className={`view-container dashboard-container ${currentView === "dashboard" ? "active" : ""}`}
+                        data-scrollable
+                      >
+                        <Dashboard />
+                      </div>
+                    </Suspense>
 
+                    <Suspense fallback={<div>Loading timesheet...</div>}>
+                      <div
+                        className={`view-container timesheet-container ${currentView === "timesheet" ? "active" : ""}`}
+                        data-scrollable
+                        style={{ overflowX: 'visible', overflowY: 'visible' }}
+                      >
+                        <Timesheet setCurrentView={setCurrentView} />
+                      </div>
+                    </Suspense>
 
-              </div>
-            )
+                    <Suspense fallback={<div>Loading settings...</div>}>
+                      <div
+                        className={`view-container settings-container ${currentView === "settings" ? "active" : ""}`}
+                        data-scrollable
+                      >
+                        <Settings />
+                      </div>
+                    </Suspense>
+                  </div>
+
+                  {!glassEnabled && (
+                    <BottomNav currentView={currentView} setCurrentView={setCurrentView} />
+                  )}
+
+                  {isConflictModalOpen && (
+                    <ConflictResolutionModal
+                      conflicts={pendingConflicts}
+                      syncDirection={syncDirection}
+                      onResolve={(resolutions) => {
+                        if (conflictResolver) {
+                          conflictResolver(resolutions);
+                        }
+                      }}
+                      onClose={closeConflictModal}
+                    />
+                  )}
+
+                  <RefreshIndicator lastRefreshed={lastRefreshed} />
+                  <AppUpdatePrompt />
+
+                  {/* Scroll to Top Button (Solid mode) */}
+                  {!glassEnabled && (showScrollTop || isHidingScrollTop) && (
+                    <button
+                      onClick={() => {
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                        setIsHidingScrollTop(true);
+                        setTimeout(() => setIsHidingScrollTop(false), 300);
+                      }}
+                      style={{
+                        position: "fixed",
+                        bottom: "30px",
+                        right: "30px",
+                        width: "50px",
+                        height: "50px",
+                        borderRadius: "50%",
+                        border: "none",
+                        cursor: "pointer",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        fontSize: "20px",
+                        boxShadow: "0 4px 12px rgba(0, 0, 0, 0.3)",
+                        transition: "all 0.3s ease, opacity 0.3s ease",
+                        zIndex: 1000,
+                        opacity: isHidingScrollTop ? 0 : 0.5,
+                        transform: isHidingScrollTop ? "translateY(20px)" : "translateY(0)",
+                        animation: !isHidingScrollTop ? "fadeIn 0.3s ease-in" : "none",
+                        pointerEvents: isHidingScrollTop ? "none" : "auto",
+                      }}
+                      onMouseEnter={(e) => {
+                        if (!isHidingScrollTop) {
+                          e.target.style.transform = "scale(1.1)";
+                          e.target.style.boxShadow = "0 6px 16px rgba(0, 0, 0, 0.4)";
+                          e.target.style.opacity = "0.8";
+                        }
+                      }}
+                      onMouseLeave={(e) => {
+                        if (!isHidingScrollTop) {
+                          e.target.style.transform = "scale(1)";
+                          e.target.style.boxShadow = "0 4px 12px rgba(0, 0, 0, 0.3)";
+                          e.target.style.opacity = "0.5";
+                        }
+                      }}
+                      aria-label="Scroll to top"
+                    >
+                      ↑
+                    </button>
+                  )}
+                </div>
+              );
+
+              if (!glassEnabled) return appScene;
+
+              return (
+                <LiquidGlassStage activeTheme={activeTheme || "dark"} currentView={currentView}>
+                  {appScene}
+                  <GlassStage.Chrome>
+                    <GlassScrollEdge
+                      position="top"
+                      height={76}
+                      tintColor={isDarkTheme ? "#050507" : "#f8fafc"}
+                      style={{ zIndex: 990 }}
+                    />
+                    <Header
+                      currentView={currentView}
+                      setCurrentView={setCurrentView}
+                      isHeaderCollapsed={isHeaderCollapsed}
+                      onRefresh={handleSyncFromCloud}
+                      onSyncToCloud={handleSyncToCloud}
+                      onSyncFromCloud={handleSyncFromCloud}
+                    />
+                    <BottomNav currentView={currentView} setCurrentView={setCurrentView} />
+                    {(showScrollTop || isHidingScrollTop) && (
+                      <div
+                        className="lg-scroll-top-wrap"
+                        style={{
+                          opacity: isHidingScrollTop ? 0 : 1,
+                          transform: isHidingScrollTop ? "translateY(16px)" : "translateY(0)",
+                          pointerEvents: isHidingScrollTop ? "none" : "auto",
+                        }}
+                      >
+                        <GlassOrb
+                          size="sm"
+                          onClick={() => {
+                            window.scrollTo({ top: 0, behavior: "smooth" });
+                            setIsHidingScrollTop(true);
+                            setTimeout(() => setIsHidingScrollTop(false), 300);
+                          }}
+                          aria-label="Scroll to top"
+                          optics={{ tintColor: isDarkTheme ? "#00f0ff" : "#0891b2", bodyOpacity: 0.25 }}
+                        >
+                          <i className="fa-solid fa-arrow-up" aria-hidden="true" />
+                        </GlassOrb>
+                      </div>
+                    )}
+                    <div id={LGW_CHROME_PORTAL_ID} style={{ pointerEvents: "none" }} />
+                  </GlassStage.Chrome>
+                </LiquidGlassStage>
+              );
+            })()
           ) : (
             <Navigate to="/login" replace />
           )

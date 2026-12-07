@@ -14,6 +14,9 @@ import {
   OFFLINE_BANNER_MS,
   BACK_ONLINE_MS,
 } from '../utils/statusBanner';
+import { GlassButton, GlassSurface } from '@pavlonekrasov/liquid-glass-web';
+import { useGlassPrefs } from '../utils/glassPrefs';
+import { useLiquidStage } from '../hooks/useLiquidStage';
 import '../styles/offline-indicator.css';
 
 const SYNC_STATUS_EVENT = 'time-entry-sync-status-changed';
@@ -29,6 +32,8 @@ const OfflineIndicator = ({
   const { queuedRequests, isSyncing } = useOfflineQueue();
   const { currentUser } = useSupabaseAuth();
   const { lastRefreshed } = useTimeEntry();
+  const { enabled: glassEnabled } = useGlassPrefs();
+  const { isDark } = useLiquidStage();
 
   const [showOfflineBanner, setShowOfflineBanner] = useState(false);
   const [showBackOnline, setShowBackOnline] = useState(false);
@@ -195,71 +200,157 @@ const OfflineIndicator = ({
     <>
       {/* Header indicator - Opens Sync Popover */}
       <div className="bento-status-anchor" ref={statusContainerRef}>
-        <div
-          className="bento-status"
-          onClick={handleStatusPillClick}
-          title="Sync options"
-          style={{ cursor: 'pointer' }}
-        >
-          {isRefreshing ? (
-            <i className="fa-solid fa-spinner fa-spin" style={{ color: 'var(--text-secondary)' }}></i>
-          ) : (
-            <span className={`status-dot ${isOnline ? 'online' : 'offline'} ${isSlowConnection ? 'slow' : ''}`}></span>
-          )}
-          <span className="status-text">
-            {isRefreshing
-              ? (syncAction === 'push' ? 'Uploading' : syncAction === 'pull' ? 'Pulling' : 'Syncing')
-              : (isOnline ? 'Online' : 'Offline')}
-          </span>
-          {totalPendingBadge > 0 && (
-            <span className="status-queued">{totalPendingBadge}</span>
-          )}
-        </div>
+        {glassEnabled ? (
+          <GlassButton
+            size="sm"
+            type="button"
+            className="bento-status lg-header-status-pill"
+            onClick={handleStatusPillClick}
+            title="Sync options"
+            aria-haspopup="menu"
+            aria-expanded={showSyncPopover}
+            optics={{
+              tintColor: !isOnline ? '#ff007f' : isSlowConnection ? '#f59e0b' : '#10b981',
+              bodyOpacity: 0.18,
+            }}
+          >
+            {isRefreshing ? (
+              <i className="fa-solid fa-spinner fa-spin" style={{ color: 'var(--text-secondary)' }}></i>
+            ) : (
+              <span className={`status-dot ${isOnline ? 'online' : 'offline'} ${isSlowConnection ? 'slow' : ''}`}></span>
+            )}
+            <span className="status-text">
+              {isRefreshing
+                ? (syncAction === 'push' ? 'Uploading' : syncAction === 'pull' ? 'Pulling' : 'Syncing')
+                : (isOnline ? 'Online' : 'Offline')}
+            </span>
+            {totalPendingBadge > 0 && (
+              <span className="status-queued">{totalPendingBadge}</span>
+            )}
+          </GlassButton>
+        ) : (
+          <div
+            className="bento-status"
+            onClick={handleStatusPillClick}
+            title="Sync options"
+            style={{ cursor: 'pointer' }}
+          >
+            {isRefreshing ? (
+              <i className="fa-solid fa-spinner fa-spin" style={{ color: 'var(--text-secondary)' }}></i>
+            ) : (
+              <span className={`status-dot ${isOnline ? 'online' : 'offline'} ${isSlowConnection ? 'slow' : ''}`}></span>
+            )}
+            <span className="status-text">
+              {isRefreshing
+                ? (syncAction === 'push' ? 'Uploading' : syncAction === 'pull' ? 'Pulling' : 'Syncing')
+                : (isOnline ? 'Online' : 'Offline')}
+            </span>
+            {totalPendingBadge > 0 && (
+              <span className="status-queued">{totalPendingBadge}</span>
+            )}
+          </div>
+        )}
 
         {showSyncPopover && (
-          <div className="sync-popover" role="menu" aria-label="Cloud sync actions">
-            <div className="sync-popover-header">
-              <span>{isOnline ? 'Cloud Sync' : 'Offline'}</span>
-              <span className="sync-popover-meta">
-                {pendingLocalCount > 0 ? `${pendingLocalCount} pending` : formatLastSynced()}
-              </span>
+          glassEnabled ? (
+            <div className="sync-popover-glass-wrap" role="menu" aria-label="Cloud sync actions">
+              <GlassSurface
+                radius={22}
+                frost={12}
+                refraction={0.78}
+                applyScrim
+                interactive={false}
+                optics={isDark ? { tintColor: '#0c111d', bodyOpacity: 0.68 } : { tintColor: '#f8fafc', bodyOpacity: 0.72 }}
+                className="sync-popover sync-popover--glass"
+              >
+                <div className="sync-popover-header">
+                  <span>{isOnline ? 'Cloud Sync' : 'Offline'}</span>
+                  <span className="sync-popover-meta">
+                    {pendingLocalCount > 0 ? `${pendingLocalCount} pending` : formatLastSynced()}
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  className="sync-popover-btn"
+                  onClick={handlePopoverSyncToCloud}
+                  disabled={!isOnline || isRefreshing}
+                  role="menuitem"
+                >
+                  <span className="sync-popover-icon">
+                    <i className="fa-solid fa-cloud-arrow-up"></i>
+                  </span>
+                  <span className="sync-popover-copy">
+                    <strong>Sync to Cloud</strong>
+                    <small>Upload local entries &amp; changes</small>
+                  </span>
+                  {totalPendingBadge > 0 && (
+                    <span className="sync-popover-badge">{totalPendingBadge}</span>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  className="sync-popover-btn"
+                  onClick={handlePopoverSyncFromCloud}
+                  disabled={!isOnline || isRefreshing}
+                  role="menuitem"
+                >
+                  <span className="sync-popover-icon">
+                    <i className="fa-solid fa-cloud-arrow-down"></i>
+                  </span>
+                  <span className="sync-popover-copy">
+                    <strong>Sync from Cloud</strong>
+                    <small>Pull latest data to device</small>
+                  </span>
+                </button>
+              </GlassSurface>
             </div>
+          ) : (
+            <div className="sync-popover" role="menu" aria-label="Cloud sync actions">
+              <div className="sync-popover-header">
+                <span>{isOnline ? 'Cloud Sync' : 'Offline'}</span>
+                <span className="sync-popover-meta">
+                  {pendingLocalCount > 0 ? `${pendingLocalCount} pending` : formatLastSynced()}
+                </span>
+              </div>
 
-            <button
-              type="button"
-              className="sync-popover-btn"
-              onClick={handlePopoverSyncToCloud}
-              disabled={!isOnline || isRefreshing}
-              role="menuitem"
-            >
-              <span className="sync-popover-icon">
-                <i className="fa-solid fa-cloud-arrow-up"></i>
-              </span>
-              <span className="sync-popover-copy">
-                <strong>Sync to Cloud</strong>
-                <small>Upload local entries &amp; changes</small>
-              </span>
-              {totalPendingBadge > 0 && (
-                <span className="sync-popover-badge">{totalPendingBadge}</span>
-              )}
-            </button>
+              <button
+                type="button"
+                className="sync-popover-btn"
+                onClick={handlePopoverSyncToCloud}
+                disabled={!isOnline || isRefreshing}
+                role="menuitem"
+              >
+                <span className="sync-popover-icon">
+                  <i className="fa-solid fa-cloud-arrow-up"></i>
+                </span>
+                <span className="sync-popover-copy">
+                  <strong>Sync to Cloud</strong>
+                  <small>Upload local entries &amp; changes</small>
+                </span>
+                {totalPendingBadge > 0 && (
+                  <span className="sync-popover-badge">{totalPendingBadge}</span>
+                )}
+              </button>
 
-            <button
-              type="button"
-              className="sync-popover-btn"
-              onClick={handlePopoverSyncFromCloud}
-              disabled={!isOnline || isRefreshing}
-              role="menuitem"
-            >
-              <span className="sync-popover-icon">
-                <i className="fa-solid fa-cloud-arrow-down"></i>
-              </span>
-              <span className="sync-popover-copy">
-                <strong>Sync from Cloud</strong>
-                <small>Pull latest data to device</small>
-              </span>
-            </button>
-          </div>
+              <button
+                type="button"
+                className="sync-popover-btn"
+                onClick={handlePopoverSyncFromCloud}
+                disabled={!isOnline || isRefreshing}
+                role="menuitem"
+              >
+                <span className="sync-popover-icon">
+                  <i className="fa-solid fa-cloud-arrow-down"></i>
+                </span>
+                <span className="sync-popover-copy">
+                  <strong>Sync from Cloud</strong>
+                  <small>Pull latest data to device</small>
+                </span>
+              </button>
+            </div>
+          )
         )}
       </div>
 

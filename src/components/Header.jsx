@@ -6,6 +6,8 @@ import OfflineIndicator from "./OfflineIndicator";
 import LogoutModal from "./LogoutModal";
 import SessionToast from "./SessionToast";
 import { CLOUD_AUTH_EVENT } from '../utils/authHealth';
+import { GlassButton } from '@pavlonekrasov/liquid-glass-web';
+import { useGlassPrefs } from '../utils/glassPrefs';
 import './bento-header.css';
 
 // Lazy load modal components for better code splitting
@@ -14,6 +16,7 @@ const UserSettingsModal = React.lazy(() => import("./UserSettingsModal"));
 function Header({ currentView, setCurrentView, isHeaderCollapsed, onRefresh, onSyncToCloud, onSyncFromCloud }) {
   const { theme, setTheme, activeTheme, employee } = useTimeTracker();
   const { currentUser, logout, isLoggingOut, showSessionWarning, setShowSessionWarning } = useSupabaseAuth();
+  const { enabled: glassEnabled } = useGlassPrefs();
   
   const [cloudAuthMessage, setCloudAuthMessage] = useState(
     () => (typeof window !== 'undefined' && window.__ttCloudAuthFailure) || ''
@@ -147,7 +150,7 @@ function Header({ currentView, setCurrentView, isHeaderCollapsed, onRefresh, onS
 
   return (
     <>
-      <header className={`bento-header ${isHeaderCollapsed ? "collapsed" : ""}`}>
+      <header className={`bento-header ${isHeaderCollapsed ? "collapsed" : ""} ${glassEnabled ? "bento-header--glass" : ""}`}>
         <div className="bento-header-left">
           <div className="bento-logo">
             <i className="fa-regular fa-clock"></i>
@@ -166,36 +169,80 @@ function Header({ currentView, setCurrentView, isHeaderCollapsed, onRefresh, onS
             syncAction={syncDirectionState}
           />
 
-          <button
-            className="bento-theme-btn"
-            onClick={toggleTheme}
-            title="Toggle theme"
-          >
-            <i className={`fa-solid ${theme === 'system' ? 'fa-circle-half-stroke' : theme === 'dark' ? 'fa-moon' : 'fa-sun'}`}></i>
-          </button>
-
-          {currentUser && (
+          {glassEnabled ? (
+            <GlassButton
+              size="sm"
+              type="button"
+              className="lg-header-icon-btn"
+              onClick={toggleTheme}
+              title="Toggle theme"
+              aria-label="Toggle theme"
+            >
+              <i className={`fa-solid ${theme === 'system' ? 'fa-circle-half-stroke' : theme === 'dark' ? 'fa-moon' : 'fa-sun'}`}></i>
+            </GlassButton>
+          ) : (
             <button
               className="bento-theme-btn"
-              onClick={handleLogout}
-              title={isLoggingOut ? "Signing out…" : "Logout"}
-              disabled={isLoggingOut}
-              aria-busy={isLoggingOut}
+              onClick={toggleTheme}
+              title="Toggle theme"
             >
-              <i className={`fa-solid ${isLoggingOut ? 'fa-spinner fa-spin' : 'fa-arrow-right-from-bracket'}`}></i>
+              <i className={`fa-solid ${theme === 'system' ? 'fa-circle-half-stroke' : theme === 'dark' ? 'fa-moon' : 'fa-sun'}`}></i>
             </button>
           )}
 
           {currentUser && (
-            <button 
-              className="bento-avatar-btn" 
-              onClick={handleUserSettings}
-              title="Settings & Profile"
-            >
-              <div className="avatar-circle">
-                {displayName ? getInitials(displayName) : <i className="fa-solid fa-user" aria-hidden="true"></i>}
-              </div>
-            </button>
+            glassEnabled ? (
+              <GlassButton
+                size="sm"
+                type="button"
+                className="lg-header-icon-btn"
+                onClick={handleLogout}
+                title={isLoggingOut ? "Signing out…" : "Logout"}
+                aria-label={isLoggingOut ? "Signing out" : "Logout"}
+                disabled={isLoggingOut}
+                aria-busy={isLoggingOut}
+              >
+                <i className={`fa-solid ${isLoggingOut ? 'fa-spinner fa-spin' : 'fa-arrow-right-from-bracket'}`}></i>
+              </GlassButton>
+            ) : (
+              <button
+                className="bento-theme-btn"
+                onClick={handleLogout}
+                title={isLoggingOut ? "Signing out…" : "Logout"}
+                disabled={isLoggingOut}
+                aria-busy={isLoggingOut}
+              >
+                <i className={`fa-solid ${isLoggingOut ? 'fa-spinner fa-spin' : 'fa-arrow-right-from-bracket'}`}></i>
+              </button>
+            )
+          )}
+
+          {currentUser && (
+            glassEnabled ? (
+              <GlassButton
+                size="sm"
+                type="button"
+                className="lg-header-icon-btn lg-header-avatar-btn"
+                onClick={handleUserSettings}
+                title="Settings & Profile"
+                aria-label="Settings and Profile"
+                optics={{ tintColor: activeTheme === 'light' ? '#0891b2' : '#00f0ff', bodyOpacity: 0.2 }}
+              >
+                <span className="lg-avatar-initials">
+                  {displayName ? getInitials(displayName) : <i className="fa-solid fa-user" aria-hidden="true"></i>}
+                </span>
+              </GlassButton>
+            ) : (
+              <button
+                className="bento-avatar-btn"
+                onClick={handleUserSettings}
+                title="Settings & Profile"
+              >
+                <div className="avatar-circle">
+                  {displayName ? getInitials(displayName) : <i className="fa-solid fa-user" aria-hidden="true"></i>}
+                </div>
+              </button>
+            )
           )}
         </div>
 

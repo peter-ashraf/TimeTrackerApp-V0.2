@@ -1,91 +1,82 @@
-/* Liquid Glass tab bar, styled to the app: cyan accent, icons only on mobile. */
-.bento-glass-nav {
-  pointer-events: auto;
-}
+/* Liquid Glass tab bar & intensity tokens (liquid-glass-web + Glisse Sheet). */
 
 /* Intensity scale (set by data-glass-intensity on <html>; see utils/glassPrefs.js). */
 :root {
-  --glass-sheet-alpha: 0.3;
+  --glass-sheet-alpha: 0.34;
   --glass-sheet-blur: 28px;
   --glass-nav-alpha: 0.16;
+  --glass-card-alpha: 0.56;
+  --glass-card-blur: 22px;
 }
 :root[data-glass-intensity="low"] {
-  --glass-sheet-alpha: 0.55;
+  --glass-sheet-alpha: 0.62;
   --glass-sheet-blur: 14px;
   --glass-nav-alpha: 0.4;
+  --glass-card-alpha: 0.78;
+  --glass-card-blur: 12px;
 }
 :root[data-glass-intensity="high"] {
-  --glass-sheet-alpha: 0.14;
+  --glass-sheet-alpha: 0.18;
   --glass-sheet-blur: 42px;
   --glass-nav-alpha: 0.07;
+  --glass-card-alpha: 0.36;
+  --glass-card-blur: 32px;
 }
 
-/* Glisse accent = the app's cyan (active tab, switches). */
+/* Glisse accent (for Sheet controls) */
 :root {
   --lg-fill: var(--accent-cyan, #00f0ff);
   --lg-on: var(--accent-cyan, #00f0ff);
 }
 
-.bento-bottom-nav {
-  --lg-field-glass: rgb(255 255 255 / var(--glass-nav-alpha));
-  --lg-field-saturate: 2.2;
+.bento-bottom-nav--glass {
+  pointer-events: none;
 }
-:root[data-theme="dark"] .bento-bottom-nav {
-  --lg-field-glass: rgb(110 110 110 / calc(var(--glass-nav-alpha) * 0.6));
+
+.bento-glass-nav-wrap {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .bento-bottom-nav {
-    --lg-field-glass: rgb(110 110 110 / calc(var(--glass-nav-alpha) * 0.6));
-  }
+
+/* Active tab accent: cyan on dark, deep cyan on light */
+.bento-glass-nav .lgw-tab.is-active {
+  color: var(--accent-cyan, #00f0ff);
 }
-.bento-glass-nav .lg-tab-bar-glass {
-  --lg-blur: var(--glass-sheet-blur);
+:root[data-theme="light"] .bento-glass-nav .lgw-tab.is-active {
+  color: #0e7490;
+}
+
+.bento-glass-nav .lgw-tab__icon > i {
+  font-size: 20px;
 }
 
 @media (max-width: 768px) {
-  .lg-tab-bar.bento-glass-nav[data-icons] {
-    --lg-tab-width: 60px;
-    --lg-tab-height: 48px;
+  .bento-glass-nav .lgw-tab {
+    min-width: 64px;
+    min-height: 48px;
   }
-  .bento-glass-nav .bento-nav-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    padding: 0;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-    border: 0;
-  }
-  .bento-glass-nav .lg-tab-icon > svg,
-  .bento-glass-nav .lg-tab-icon > i {
-    font-size: 22px;
+  .bento-glass-nav .lgw-tab__icon > i {
+    font-size: 21px;
   }
 }
 
-/* The app's global `button:focus` ring would stay on the tab that was clicked (focus does not
-   follow a drag to another tab), leaving two tabs looking selected. Selection is drawn by
-   Glisse; keyboard focus keeps Glisse's own :focus-visible outline. */
-.bento-glass-nav .lg-tab:focus:not(:focus-visible) {
+/* Desktop: roomy icon + label tabs, never cramped (PR #21 parity). */
+@media (min-width: 769px) {
+  .bento-glass-nav .lgw-tab {
+    min-width: 112px;
+    min-height: 54px;
+    padding: 6px 14px;
+  }
+  .bento-glass-nav .lgw-tab__label {
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+}
+
+/* Prevent stale focus ring on previously clicked tab after dragging the loupe (PR #21 parity). */
+.bento-glass-nav .lgw-tab:focus:not(:focus-visible) {
   box-shadow: none;
   outline: none;
-}
-
-/* Desktop: room for icon + label, no cramped items. */
-@media (min-width: 769px) {
-  .lg-tab-bar.bento-glass-nav[data-icons] {
-    --lg-tab-width: 112px;
-    --lg-tab-height: 56px;
-    --lg-tab-inset: 6px;
-  }
-  .bento-glass-nav .lg-tab-icon > svg,
-  .bento-glass-nav .lg-tab-icon > i {
-    font-size: 20px;
-  }
-  .lg-tab-bar.bento-glass-nav[data-icons] :is(.lg-tab, .lg-tab-copy) {
-    font-size: 13px;
-    font-weight: 600;
-    gap: 4px;
-  }
 }

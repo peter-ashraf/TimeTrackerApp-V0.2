@@ -1,4 +1,5 @@
 import '@fortawesome/fontawesome-free/css/all.min.css';
+import '@pavlonekrasov/liquid-glass-web/styles.css';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { HashRouter } from 'react-router-dom';
@@ -12,6 +13,7 @@ import LoadingScreen from './components/LoadingScreen.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import './styles/loading-screen.css';
 import './styles/design-system.css';
+import './styles/liquid-glass.css';
 import { applyAppIcon } from './utils/appIcon';
 
 applyAppIcon();

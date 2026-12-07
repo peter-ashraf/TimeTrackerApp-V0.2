@@ -40,6 +40,49 @@ export const setGlassIntensity = (intensity) => {
   update({ intensity });
 };
 
+/**
+ * Returns explicit material props for <GlassStage> so GlassStage and child
+ * components never ping-pong syncStageConfig into an infinite update loop.
+ */
+export function resolveGlassStageProps(intensity, isDark) {
+  const normalized = GLASS_INTENSITIES.includes(intensity) ? intensity : 'medium';
+  const optics = {
+    tintColor: isDark ? '#00f0ff' : '#0891b2',
+    foreground: isDark ? 'light' : 'dark',
+  };
+
+  if (normalized === 'low') {
+    return {
+      variant: 'tinted',
+      refraction: 0.45,
+      dispersion: 0.2,
+      frost: 8,
+      engine: 'frost',
+      optics,
+    };
+  }
+
+  if (normalized === 'high') {
+    return {
+      variant: 'clear',
+      refraction: 1.25,
+      dispersion: 0.9,
+      frost: 0.8,
+      engine: 'auto',
+      optics,
+    };
+  }
+
+  return {
+    variant: 'regular',
+    refraction: 1.0,
+    dispersion: 0.62,
+    frost: 2.2,
+    engine: 'auto',
+    optics,
+  };
+}
+
 const subscribe = (l) => { listeners.add(l); return () => listeners.delete(l); };
 const getSnapshot = () => state;
 

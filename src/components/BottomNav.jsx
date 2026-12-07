@@ -1,14 +1,28 @@
-import React from 'react';
-import { TabBar } from 'glisse';
+import React, { useEffect, useState } from 'react';
+import { GlassTabBar } from '@pavlonekrasov/liquid-glass-web';
 import { useGlassPrefs } from '../utils/glassPrefs';
 import './BottomNav.css';
 import './GlassNav.css';
 
-// Labels stay in the DOM as the tabs' accessible names; on mobile they are visually hidden.
 const NAV_ITEMS = [
-  { value: 'dashboard', label: <span className="bento-nav-label">Dashboard</span>, icon: <i className="fa-solid fa-house" aria-hidden="true"></i> },
-  { value: 'timesheet', label: <span className="bento-nav-label">Timesheet</span>, icon: <i className="fa-solid fa-table" aria-hidden="true"></i> },
-  { value: 'settings', label: <span className="bento-nav-label">Settings</span>, icon: <i className="fa-solid fa-gear" aria-hidden="true"></i> },
+  {
+    id: 'dashboard',
+    label: 'Dashboard',
+    ariaLabel: 'Dashboard',
+    icon: () => <i className="fa-solid fa-house" aria-hidden="true" />,
+  },
+  {
+    id: 'timesheet',
+    label: 'Timesheet',
+    ariaLabel: 'Timesheet',
+    icon: () => <i className="fa-solid fa-table" aria-hidden="true" />,
+  },
+  {
+    id: 'settings',
+    label: 'Settings',
+    ariaLabel: 'Settings',
+    icon: () => <i className="fa-solid fa-gear" aria-hidden="true" />,
+  },
 ];
 
 // Original nav, used when Liquid Glass is off.
@@ -21,7 +35,7 @@ function SolidNav({ currentView, setCurrentView }) {
   };
   const tab = (view, icon, label) => (
     <button
-      className={`bento-nav-btn ${currentView === view ? "active" : ""}`}
+      className={`bento-nav-btn ${currentView === view ? 'active' : ''}`}
       onClick={(event) => handleNavClick(view, event)}
       aria-label={label}
     >
@@ -32,9 +46,9 @@ function SolidNav({ currentView, setCurrentView }) {
   return (
     <nav className="bento-bottom-nav">
       <div className="bento-nav-container">
-        {tab("dashboard", "fa-house", "Dashboard")}
-        {tab("timesheet", "fa-table", "Timesheet")}
-        {tab("settings", "fa-gear", "Settings")}
+        {tab('dashboard', 'fa-house', 'Dashboard')}
+        {tab('timesheet', 'fa-table', 'Timesheet')}
+        {tab('settings', 'fa-gear', 'Settings')}
       </div>
     </nav>
   );
@@ -42,16 +56,36 @@ function SolidNav({ currentView, setCurrentView }) {
 
 function BottomNav({ currentView, setCurrentView }) {
   const { enabled } = useGlassPrefs();
-  if (!enabled) return <SolidNav currentView={currentView} setCurrentView={setCurrentView} />;
+  const [isMobileView, setIsMobileView] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 768px)').matches : true,
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+    const mq = window.matchMedia('(max-width: 768px)');
+    const onChange = (e) => setIsMobileView(e.matches);
+    setIsMobileView(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  if (!enabled) {
+    return <SolidNav currentView={currentView} setCurrentView={setCurrentView} />;
+  }
+
   return (
-    <nav className="bento-bottom-nav" aria-label="Main navigation">
-      <TabBar
-        className="bento-glass-nav"
-        aria-label="Main navigation"
-        items={NAV_ITEMS}
-        value={currentView}
-        onValueChange={setCurrentView}
-      />
+    <nav className="bento-bottom-nav bento-bottom-nav--glass" aria-label="Main navigation">
+      <div className="bento-glass-nav-wrap">
+        <GlassTabBar
+          className="bento-glass-nav"
+          aria-label="Main navigation"
+          items={NAV_ITEMS}
+          value={currentView}
+          onChange={setCurrentView}
+          size={isMobileView ? 'icons' : 'compact'}
+          activePill="refracting-loupe"
+        />
+      </div>
     </nav>
   );
 }
