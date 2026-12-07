@@ -9,6 +9,7 @@ import TimesheetCompareModal from './TimesheetCompareModal';
 import VirtualizedTimesheetTable from './VirtualizedTimesheetTable';
 import CustomSelect from './CustomSelect';
 import CalendarView from './CalendarView';
+import LiquidButton from './LiquidButton';
 import '../styles/performance-optimizations.css';
 import './bento-timesheet.css';
 import { isWorkedDay, typeTagStyle } from '../utils/entryType';
@@ -267,30 +268,43 @@ function Timesheet({ setCurrentView }) {
   return (
     <main className="main-content" style={{ minWidth: 0, maxWidth: '100%', padding: '8px 20px 0', display: 'flex', flexDirection: 'column', boxSizing: 'border-box' }}>
       {hasNoPeriods ? (
-        <div style={{ textAlign: 'center', padding: '40px' }}>
-          <h2>⚠️ No Periods Found</h2>
-          <p style={{ marginBottom: '20px' }}>
-            You need to create a pay period to track your time entries.
-          </p>
-          <button
-            onClick={() => {
-              hapticFeedback.buttonClick();
-              localStorage.setItem('shouldOpenAddPeriod', 'true');
-              setCurrentView?.('settings');
-              window.dispatchEvent(new Event('open-add-period-settings'));
-            }}
-            style={{
-              padding: '12px 24px',
-              backgroundColor: '#3498db',
-              color: 'white',
-              border: 'none',
-              borderRadius: '5px',
-              cursor: 'pointer',
-              fontSize: '16px'
-            }}
-          >
-            Create Your First Period
-          </button>
+        <div className="timesheet-no-periods-wrap">
+          <div className="bento-tile no-hover timesheet-no-periods-card">
+            <div className="timesheet-empty-icon-orb" aria-hidden="true">
+              <i className="fa-solid fa-calendar-plus" />
+            </div>
+            <h2 className="timesheet-empty-title">No Pay Periods Found</h2>
+            <p className="timesheet-empty-desc">
+              Create a pay period to start logging daily shifts, breaks, and overtime in your timesheet.
+            </p>
+            <div className="timesheet-empty-features">
+              <span className="timesheet-empty-pill">
+                <i className="fa-regular fa-clock" aria-hidden="true" /> Shift Tracking
+              </span>
+              <span className="timesheet-empty-pill">
+                <i className="fa-solid fa-chart-pie" aria-hidden="true" /> Overtime Math
+              </span>
+              <span className="timesheet-empty-pill">
+                <i className="fa-solid fa-file-export" aria-hidden="true" /> HR &amp; Excel Export
+              </span>
+            </div>
+            <LiquidButton
+              variant="primary"
+              size="md"
+              className="timesheet-create-period-btn"
+              onClick={() => {
+                hapticFeedback.buttonClick();
+                localStorage.setItem('shouldOpenAddPeriod', 'true');
+                setCurrentView?.('settings');
+                window.dispatchEvent(new Event('open-add-period-settings'));
+              }}
+            >
+              <span className="lg-btn-inner">
+                <i className="fa-solid fa-plus" aria-hidden="true" />
+                <span>Create Your First Period</span>
+              </span>
+            </LiquidButton>
+          </div>
         </div>
       ) : (
         <>
@@ -363,9 +377,14 @@ function Timesheet({ setCurrentView }) {
               <div className="stacked-list-container bento-tile" style={{ padding: 0, overflow: 'hidden' }}>
                 <div className="stacked-list stacked-list-scrollable">
                   {periodEntries.length === 0 ? (
-                    <div style={{ textAlign: 'center', padding: '60px 20px', color: 'var(--text-secondary)' }}>
-                      <i className="fa-regular fa-folder-open" style={{ fontSize: '32px', opacity: 0.5, marginBottom: '16px', display: 'block' }}></i>
-                      <p>No entries found for this period.</p>
+                    <div className="timesheet-period-empty">
+                      <div className="timesheet-period-empty-orb" aria-hidden="true">
+                        <i className="fa-regular fa-folder-open" />
+                      </div>
+                      <p className="timesheet-period-empty-title">No entries for this period yet</p>
+                      <p className="timesheet-period-empty-hint">
+                        Use Manual In below or Check In on your Dashboard to log your first shift.
+                      </p>
                     </div>
                   ) : (
                     periodEntries.map((entry) => (

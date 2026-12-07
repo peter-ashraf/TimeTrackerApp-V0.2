@@ -1126,6 +1126,7 @@ function Settings() {
   const openAddPeriodFlow = useCallback(() => {
     localStorage.removeItem("shouldOpenAddPeriod");
     setActiveSettingsTab("periods");
+    setActiveModal("periods");
     setEditingPeriodId(null);
     setNewPeriodStart("");
     setNewPeriodEnd("");
