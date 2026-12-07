@@ -176,10 +176,17 @@ html body #bento-modal-overlay-id.glass-sheet-legacy .form-actions {
   padding: 16px 20px 20px !important;
 }
 
-/* Prevent double padding & double top border when .modal-actions is nested inside .modal-footer. */
-html body #bento-modal-overlay-id.glass-sheet-legacy .modal-footer .modal-actions {
+/* Prevent double padding & double top border when .modal-actions or .form-actions is nested inside .modal-footer. */
+html body #bento-modal-overlay-id.glass-sheet-legacy .modal-footer .modal-actions,
+html body #bento-modal-overlay-id.glass-sheet-legacy .modal-footer .form-actions {
   padding: 0 !important;
   border-top: 0 !important;
+}
+
+@media (max-width: 768px) {
+  html body #bento-modal-overlay-id.glass-sheet-legacy .modal-actions > *:nth-child(3):last-child {
+    grid-column: span 2 !important;
+  }
 }
 
 /* The floating sheet is a little narrower than the old full-width one: keep labels on one line. */

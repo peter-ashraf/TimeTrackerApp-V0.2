@@ -647,14 +647,9 @@
     width: 100% !important;
   }
 
-  .glass-table-footer{
+  .glass-table-footer {
+    width: 100% !important;
     gap: 8px !important;
-    align-items: center !important;
-    justify-content: flex-start !important;
-  }
-
-  .glass-table-footer:first-child {
-    width: 70% !important;
   }
 }
 /* Scrollable container for max 5 entries */

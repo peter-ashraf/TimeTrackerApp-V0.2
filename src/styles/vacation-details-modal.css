@@ -138,11 +138,17 @@
   border-top: 2px solid var(--color-card-border-inner);
 }
 
-.modal-content.vacation-details-modal .modal-footer {
+.modal-content.vacation-details-modal .modal-footer,
+html body #bento-modal-overlay-id .modal-content.vacation-details-modal .modal-footer,
+body .bento-modal-overlay .modal-content.vacation-details-modal .modal-footer {
   flex-shrink: 0;
   padding: var(--space-16);
   border-top: 1px solid var(--color-card-border-inner);
   background: var(--color-surface);
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 14px !important;
 }
 
 .modal-content.vacation-details-modal .modal-actions {
