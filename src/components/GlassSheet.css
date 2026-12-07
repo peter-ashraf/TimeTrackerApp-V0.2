@@ -1,10 +1,13 @@
-/* Neutralise the old bottom-sheet box (.modal-content) now that Glisse draws the sheet. */
-.modal-content.glass-sheet-content.glass-sheet-content {
+/* Neutralise the old bottom-sheet box (.modal-content) now that Glisse draws the sheet.
+   High specificity ensures no modal stylesheet (bento-modals.css, leave-calculator.css, etc.)
+   can draw a nested rounded card or override height/background inside .lg-sheet-panel. */
+html body #bento-modal-overlay-id.glass-sheet-legacy .modal-content.glass-sheet-content,
+html body .bento-modal-overlay.glass-sheet-legacy .modal-content.glass-sheet-content {
   width: 100% !important;
   max-width: none !important;
   margin: 0 !important;
+  height: auto !important;
   min-height: 0 !important;
-  max-height: none !important;
   background: transparent !important;
   background-color: transparent !important;
   background-image: none !important;
@@ -12,41 +15,60 @@
   -webkit-backdrop-filter: none !important;
   box-shadow: none !important;
   border: 0 !important;
+  border-top: 0 !important;
   border-radius: 0 !important;
+  padding: 0 !important;
   animation: none !important;
   transform: none !important;
-  position: relative;
+  position: relative !important;
   display: flex !important;
   flex-direction: column !important;
   overflow: hidden !important;
 }
 
-/* Tall form/spoke/table sheets fill the 92dvh snap point so body scrolls and footer sticks. */
-.glass-sheet--tall.glass-sheet--titled .modal-content.glass-sheet-content {
-  height: calc(92dvh - 58px) !important;
+/* Content-hugging height with viewport max-height caps:
+   short modals hug their content with zero bottom void; tall modals cap and scroll internally. */
+html body .glass-sheet--titled #bento-modal-overlay-id.glass-sheet-legacy .modal-content.glass-sheet-content,
+html body .glass-sheet--titled .bento-modal-overlay.glass-sheet-legacy .modal-content.glass-sheet-content {
+  max-height: calc(88dvh - 56px) !important;
 }
-.glass-sheet--tall.glass-sheet--untitled .modal-content.glass-sheet-content {
-  height: calc(92dvh - 18px) !important;
+html body .glass-sheet--untitled #bento-modal-overlay-id.glass-sheet-legacy .modal-content.glass-sheet-content,
+html body .glass-sheet--untitled .bento-modal-overlay.glass-sheet-legacy .modal-content.glass-sheet-content {
+  max-height: calc(88dvh - 14px) !important;
+}
+html body .glass-sheet--compact #bento-modal-overlay-id.glass-sheet-legacy .modal-content.glass-sheet-content,
+html body .glass-sheet--compact .bento-modal-overlay.glass-sheet-legacy .modal-content.glass-sheet-content {
+  max-height: calc(85dvh - 20px) !important;
 }
 
-/* Compact dialogs (Alert, Confirm, Logout, Validation, NoPeriod, Add Period, Reset Password)
-   auto-size to their content instead of stretching to 92dvh. */
-.glass-sheet--compact .modal-content.glass-sheet-content {
-  height: auto !important;
-  max-height: calc(86dvh - 24px) !important;
-}
-
-/* Width cap & zero inner body padding (the app's content brings its own). */
+/* Width caps per modal family (callers can still override via ModalShell maxWidth prop). */
 .glass-sheet {
-  --lg-sheet-width: 700px;
+  --lg-sheet-width: 620px;
+}
+.glass-sheet--compact {
+  --lg-sheet-width: 460px;
+}
+.glass-sheet:has(.leave-calculator-modal) {
+  --lg-sheet-width: 540px;
+}
+.glass-sheet:has(.conflict-modal) {
+  --lg-sheet-width: 900px;
 }
 
-/* Top padding clears the Glisse title bar when titled, or just the grabber when untitled. */
+/* Top padding clears the Glisse title bar when titled, or just the grabber when untitled.
+   Keep .lg-sheet-body as a flex column so inner .modal-body / .spoke-content / .form-container
+   handle scrolling while headers and footers stay pinned. */
 .glass-sheet--titled .lg-sheet-body {
-  padding: 58px 0 0;
+  padding: 56px 0 0 !important;
+  overflow: hidden !important;
+  display: flex;
+  flex-direction: column;
 }
 .glass-sheet--untitled .lg-sheet-body {
-  padding: 14px 0 0;
+  padding: 14px 0 0 !important;
+  overflow: hidden !important;
+  display: flex;
+  flex-direction: column;
 }
 
 /* Liquid Glass translucency and blur scaled by intensity tokens (GlassNav.css). */
@@ -113,35 +135,55 @@
 }
 
 /* Make the legacy wrapper layout-neutral (undo the old full-screen overlay box). */
-body .bento-modal-overlay.glass-sheet-legacy {
+html body #bento-modal-overlay-id.glass-sheet-legacy,
+html body .bento-modal-overlay.glass-sheet-legacy {
   position: static !important;
-  display: block !important;
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 0 1 auto !important;
+  min-height: 0 !important;
   inset: auto !important;
   z-index: auto !important;
   animation: none !important;
-  overflow: visible !important;
+  overflow: hidden !important;
   width: 100% !important;
   height: auto !important;
+  padding: 0 !important;
 }
-body .bento-modal-overlay.glass-sheet-legacy::before {
+html body #bento-modal-overlay-id.glass-sheet-legacy::before,
+html body .bento-modal-overlay.glass-sheet-legacy::before {
   content: none !important;
   display: none !important;
 }
 
 /* Let the Liquid Glass sheet show through header, body, footer, and spoke containers. */
-body .bento-modal-overlay.glass-sheet-legacy .modal-header,
-body .bento-modal-overlay.glass-sheet-legacy .modal-body,
-body .bento-modal-overlay.glass-sheet-legacy .modal-footer,
-body .bento-modal-overlay.glass-sheet-legacy .modal-actions,
-body .bento-modal-overlay.glass-sheet-legacy .spoke-header,
-body .bento-modal-overlay.glass-sheet-legacy .spoke-content,
-body .bento-modal-overlay.glass-sheet-legacy .spoke-footer {
+html body #bento-modal-overlay-id.glass-sheet-legacy .modal-header,
+html body #bento-modal-overlay-id.glass-sheet-legacy .modal-body,
+html body #bento-modal-overlay-id.glass-sheet-legacy .modal-footer,
+html body #bento-modal-overlay-id.glass-sheet-legacy .modal-actions,
+html body #bento-modal-overlay-id.glass-sheet-legacy .spoke-header,
+html body #bento-modal-overlay-id.glass-sheet-legacy .spoke-content,
+html body #bento-modal-overlay-id.glass-sheet-legacy .spoke-footer {
   background-color: transparent !important;
   background: transparent !important;
 }
 
+/* Tighten footer padding inside the floating rounded glass sheet (Glisse already clears safe-area-inset-bottom). */
+html body #bento-modal-overlay-id.glass-sheet-legacy .modal-footer,
+html body #bento-modal-overlay-id.glass-sheet-legacy .modal-actions,
+html body #bento-modal-overlay-id.glass-sheet-legacy .spoke-footer,
+html body #bento-modal-overlay-id.glass-sheet-legacy .form-actions {
+  padding: 16px 20px 20px !important;
+}
+
+/* Prevent double padding & double top border when .modal-actions is nested inside .modal-footer. */
+html body #bento-modal-overlay-id.glass-sheet-legacy .modal-footer .modal-actions {
+  padding: 0 !important;
+  border-top: 0 !important;
+}
+
 /* The floating sheet is a little narrower than the old full-width one: keep labels on one line. */
-body .bento-modal-overlay.glass-sheet-legacy .btn {
+html body #bento-modal-overlay-id.glass-sheet-legacy .btn {
   white-space: nowrap !important;
   padding-left: 14px !important;
   padding-right: 14px !important;

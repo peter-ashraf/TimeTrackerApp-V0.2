@@ -511,3 +511,26 @@ html[data-glass="on"][data-theme="light"] .app-update-prompt {
   height: auto;
   overflow: visible;
 }
+
+/* ── Glass Modal Legibility & Layout Polish ── */
+html[data-glass="on"] #bento-modal-overlay-id.glass-sheet-legacy .conflict-modal-content {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  height: auto !important;
+  max-height: calc(88dvh - 20px);
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+html[data-glass="on"] .validation-modal-title {
+  color: var(--text-primary);
+}
+html[data-glass="on"] .validation-modal-line {
+  color: var(--text-secondary);
+}
+html[data-glass="on"] .validation-modal-actions {
+  border-top-color: var(--border-light);
+}
+

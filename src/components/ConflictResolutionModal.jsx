@@ -320,7 +320,7 @@ const ConflictResolutionModal = ({ conflicts, onResolve, onClose, syncDirection 
       overlayClassName="conflict-modal-overlay"
       showCloseButton={true}
     >
-      <div className="conflict-modal-content bento-modal-card">
+      <div className="conflict-modal-content">
         <div className="conflict-header">
           <div>
             <h2>

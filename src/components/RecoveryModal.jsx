@@ -876,8 +876,11 @@ const RecoveryModal = ({ onClose }) => {
   return (
     <>
       <ModalShell onClose={onClose} closeOnOverlay={false} contentClassName="export-modal">
-        <h3>🔐 Data Recovery</h3>
-        <p className="settings-description">
+        <div className="modal-header">
+          <h3>🔐 Data Recovery</h3>
+        </div>
+        <div className="modal-body">
+          <p className="settings-description">
           Recover your timesheet data when you've forgotten your password.
           Your data is encrypted locally for security, so we'll extract it for you to import into a new account.
         </p>
@@ -1164,8 +1167,10 @@ const RecoveryModal = ({ onClose }) => {
           </>
         )}
 
+        </div>
+
         {/* Actions */}
-        <div className="form-actions">
+        <div className="modal-footer form-actions">
           {!scanComplete && (
             <button
               type="button"

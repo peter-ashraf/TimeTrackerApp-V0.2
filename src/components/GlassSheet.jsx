@@ -3,7 +3,7 @@ import ModalShell from './ModalShell';
 
 // Presentation-only sheet chrome. Delegates directly to ModalShell, which renders
 // a Glisse glass Sheet when Liquid Glass is on and the original solid sheet when off.
-function GlassSheet({ onClose, title, children, contentClassName = '', closeOnOverlay = false, showCloseButton = true, maxWidth = '700px', compact = false }) {
+function GlassSheet({ onClose, title, children, contentClassName = '', closeOnOverlay = false, showCloseButton = true, maxWidth, compact }) {
   return (
     <ModalShell
       onClose={onClose}

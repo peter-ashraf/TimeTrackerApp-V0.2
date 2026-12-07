@@ -246,9 +246,9 @@ body #bento-modal-overlay-id .modal-content.leave-calculator-modal .modal-body.l
 
 /* List Row */
 .ios-inset-row {
-  height: 46px;
+  min-height: 46px;
   box-sizing: border-box;
-  padding: 0 16px;
+  padding: 6px 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -258,7 +258,8 @@ body #bento-modal-overlay-id .modal-content.leave-calculator-modal .modal-body.l
 }
 
 .ios-inset-row.is-tall {
-  height: 52px;
+  min-height: 52px;
+  padding: 7px 16px;
 }
 
 .ios-row-label {
@@ -321,6 +322,12 @@ body #bento-modal-overlay-id .modal-content.leave-calculator-modal input.ios-num
 
 body #bento-modal-overlay-id .modal-content.leave-calculator-modal input.ios-time-pill-input.is-short {
   width: 112px !important;
+}
+
+@media (max-width: 380px) {
+  body #bento-modal-overlay-id .modal-content.leave-calculator-modal input.ios-time-pill-input {
+    width: 102px !important;
+  }
 }
 
 body #bento-modal-overlay-id .modal-content.leave-calculator-modal input.ios-time-pill-input:focus,

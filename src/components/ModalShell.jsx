@@ -35,9 +35,10 @@ function ModalShellGlass({
   children,
   title,
   contentClassName = '',
+  overlayClassName = '',
   closeOnOverlay = true,
   showCloseButton = true,
-  maxWidth = '700px',
+  maxWidth,
   compact,
 }) {
   const [open, setOpen] = useState(true);
@@ -72,7 +73,6 @@ function ModalShellGlass({
     <Sheet
       open={open}
       onOpenChange={(next) => { if (!next) handleClose(); }}
-      snapPoints={isCompact ? undefined : [0.92]}
       dismissible={closeOnOverlay !== false}
       title={hasTitle ? title : undefined}
       action={
@@ -86,7 +86,10 @@ function ModalShellGlass({
       style={maxWidth ? { '--lg-sheet-width': maxWidth } : undefined}
     >
       <SheetCloseContext.Provider value={handleClose}>
-        <div className="bento-modal-overlay glass-sheet-legacy">
+        <div
+          id="bento-modal-overlay-id"
+          className={['bento-modal-overlay', 'glass-sheet-legacy', overlayClassName].filter(Boolean).join(' ')}
+        >
           <div className={['modal-content', 'glass-sheet-content', contentClassName].filter(Boolean).join(' ')}>
             {showFloatingDone && (
               <button
