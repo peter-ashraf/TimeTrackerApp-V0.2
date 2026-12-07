@@ -6,9 +6,13 @@ export const useOfflineQueue = () => {
   const [lastSyncTime, setLastSyncTime] = useState(null);
 
   useEffect(() => {
+    if (typeof navigator === 'undefined' || !navigator.serviceWorker) {
+      return undefined;
+    }
+
     // Listen for messages from service worker
     const handleMessage = (event) => {
-      if (event.data.type === 'SYNC_COMPLETE') {
+      if (event.data?.type === 'SYNC_COMPLETE') {
         setIsSyncing(false);
         setLastSyncTime(new Date());
         // Refresh queued requests count
@@ -19,13 +23,13 @@ export const useOfflineQueue = () => {
     navigator.serviceWorker.addEventListener('message', handleMessage);
     
     return () => {
-      navigator.serviceWorker.removeEventListener('message', handleMessage);
+      navigator.serviceWorker?.removeEventListener('message', handleMessage);
     };
   }, []);
 
   const getQueuedRequestsCount = async () => {
     try {
-      if ('serviceWorker' in navigator && 'indexedDB' in window) {
+      if (navigator.serviceWorker && 'indexedDB' in window) {
         const db = await new Promise((resolve, reject) => {
           const request = indexedDB.open('offlineQueueDB', 1);
           request.onerror = () => reject(request.error);
@@ -49,7 +53,7 @@ export const useOfflineQueue = () => {
   };
 
   const triggerSync = async () => {
-    if ('serviceWorker' in navigator) {
+    if (navigator.serviceWorker) {
       const registration = await navigator.serviceWorker.ready;
       if ('sync' in registration) {
         try {

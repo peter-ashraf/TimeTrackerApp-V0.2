@@ -118,7 +118,7 @@ function App() {
 
   // Initialize service worker for notifications
   useEffect(() => {
-    if ("serviceWorker" in navigator) {
+    if (navigator.serviceWorker) {
       navigator.serviceWorker.ready
         .then((registration) => {
           notificationManager.setRegistration(registration);

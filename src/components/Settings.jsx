@@ -728,7 +728,7 @@ function Settings() {
     setVersionCheckStatus("");
 
     try {
-      if (!("serviceWorker" in navigator)) {
+      if (!navigator.serviceWorker) {
         setVersionCheckStatus("Update checks are not supported in this browser.");
         return;
       }

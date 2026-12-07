@@ -15,7 +15,7 @@ function AppUpdatePrompt() {
     };
 
     const handleShowUpdatePrompt = async () => {
-      if (!("serviceWorker" in navigator)) return;
+      if (!navigator.serviceWorker) return;
 
       try {
         const readyRegistration = await navigator.serviceWorker.ready;
@@ -43,7 +43,7 @@ function AppUpdatePrompt() {
       handleControllerChange,
     );
 
-    if ("serviceWorker" in navigator) {
+    if (navigator.serviceWorker) {
       navigator.serviceWorker.ready
         .then((readyRegistration) => {
           if (
