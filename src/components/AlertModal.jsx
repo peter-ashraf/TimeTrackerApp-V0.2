@@ -22,7 +22,7 @@ function AlertModal({
   const cfg = TYPE_CONFIG[type] || TYPE_CONFIG.info;
 
   return (
-    <ModalShell onClose={onClose} closeOnOverlay={false} showCloseButton={false}>
+    <ModalShell compact onClose={onClose} closeOnOverlay={false} showCloseButton={false}>
       <div style={{ padding: '28px 24px 24px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
         {/* Icon badge */}
         <div style={{

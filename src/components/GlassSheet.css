@@ -3,43 +3,77 @@
   width: 100% !important;
   max-width: none !important;
   margin: 0 !important;
-  height: calc(92dvh - 58px) !important;
   min-height: 0 !important;
   max-height: none !important;
   background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   box-shadow: none !important;
   border: 0 !important;
   border-radius: 0 !important;
   animation: none !important;
   transform: none !important;
   position: relative;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
 }
 
-/* Same width cap and edge-to-edge spacing as the old ModalShell sheet:
-   Glisse's own body padding is dropped, the content brings its own. */
+/* Tall form/spoke/table sheets fill the 92dvh snap point so body scrolls and footer sticks. */
+.glass-sheet--tall.glass-sheet--titled .modal-content.glass-sheet-content {
+  height: calc(92dvh - 58px) !important;
+}
+.glass-sheet--tall.glass-sheet--untitled .modal-content.glass-sheet-content {
+  height: calc(92dvh - 18px) !important;
+}
+
+/* Compact dialogs (Alert, Confirm, Logout, Validation, NoPeriod, Add Period, Reset Password)
+   auto-size to their content instead of stretching to 92dvh. */
+.glass-sheet--compact .modal-content.glass-sheet-content {
+  height: auto !important;
+  max-height: calc(86dvh - 24px) !important;
+}
+
+/* Width cap & zero inner body padding (the app's content brings its own). */
 .glass-sheet {
   --lg-sheet-width: 700px;
 }
-/* Top padding clears the title bar. */
-.glass-sheet .lg-sheet-body {
+
+/* Top padding clears the Glisse title bar when titled, or just the grabber when untitled. */
+.glass-sheet--titled .lg-sheet-body {
   padding: 58px 0 0;
 }
+.glass-sheet--untitled .lg-sheet-body {
+  padding: 14px 0 0;
+}
 
-/* More see-through glass and a stronger blur than Glisse's default. */
+/* Liquid Glass translucency and blur scaled by intensity tokens (GlassNav.css). */
 .glass-sheet {
   --lg-glass: rgb(255 255 255 / var(--glass-sheet-alpha));
-  --lg-saturate: 1.8;
+  --lg-saturate: 1.9;
 }
 :root[data-theme="dark"] .glass-sheet {
-  --lg-glass: rgb(30 30 34 / calc(var(--glass-sheet-alpha) + 0.04));
+  --lg-glass: rgb(18 22 32 / calc(var(--glass-sheet-alpha) + 0.14));
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .glass-sheet {
-    --lg-glass: rgb(30 30 34 / calc(var(--glass-sheet-alpha) + 0.04));
+    --lg-glass: rgb(18 22 32 / calc(var(--glass-sheet-alpha) + 0.14));
   }
 }
 .glass-sheet .lg-sheet-panel.lg-glass {
   --lg-blur: var(--glass-sheet-blur);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.12),
+    0 20px 56px rgba(0, 0, 0, 0.52);
+}
+:root[data-theme="light"] .glass-sheet .lg-sheet-panel.lg-glass {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 0 0 0.5px rgba(15, 23, 42, 0.08),
+    0 20px 50px rgba(15, 23, 42, 0.18);
 }
 
 .glass-sheet-content .modal-footer {
@@ -51,10 +85,10 @@
   flex: 1;
 }
 
-/* Glisse shows the title; hide the old in-body heading while glass is on. */
-.glass-sheet-content .modal-header,
-.glass-sheet-content .user-settings-icon {
-  display: none;
+/* Only hide the in-body .modal-header when Glisse itself is rendering the title bar. */
+.glass-sheet--titled .glass-sheet-content > .modal-header,
+.glass-sheet--titled .glass-sheet-content .user-settings-icon {
+  display: none !important;
 }
 
 /* The old sheets' "Done" header action. */
@@ -67,6 +101,15 @@
   font-weight: 700;
   color: var(--accent-cyan, #00f0ff);
   cursor: pointer;
+}
+:root[data-theme="light"] .glass-sheet-done {
+  color: #0e7490;
+}
+.glass-sheet-done--floating {
+  position: absolute;
+  top: 10px;
+  right: 16px;
+  z-index: 15;
 }
 
 /* Make the legacy wrapper layout-neutral (undo the old full-screen overlay box). */
@@ -85,11 +128,16 @@ body .bento-modal-overlay.glass-sheet-legacy::before {
   display: none !important;
 }
 
-/* Let the glass show through the sheet body and footer. */
+/* Let the Liquid Glass sheet show through header, body, footer, and spoke containers. */
+body .bento-modal-overlay.glass-sheet-legacy .modal-header,
 body .bento-modal-overlay.glass-sheet-legacy .modal-body,
 body .bento-modal-overlay.glass-sheet-legacy .modal-footer,
-body .bento-modal-overlay.glass-sheet-legacy .modal-actions {
+body .bento-modal-overlay.glass-sheet-legacy .modal-actions,
+body .bento-modal-overlay.glass-sheet-legacy .spoke-header,
+body .bento-modal-overlay.glass-sheet-legacy .spoke-content,
+body .bento-modal-overlay.glass-sheet-legacy .spoke-footer {
   background-color: transparent !important;
+  background: transparent !important;
 }
 
 /* The floating sheet is a little narrower than the old full-width one: keep labels on one line. */

@@ -1,9 +1,18 @@
 import React, { useState } from 'react';
 import { useTimeTracker } from '../context/TimeTrackerContext';
-import ModalShell from './ModalShell';
+import ModalShell, { useSheetClose } from './ModalShell';
 import CustomSelect from './CustomSelect';
 import AlertModal from './AlertModal';
 import '../styles/edit-entry-modal.css';
+
+function EditCancelBtn() {
+  const close = useSheetClose();
+  return (
+    <button type="button" className="btn-secondary bento-modal-btn-outline" onClick={close}>
+      Cancel
+    </button>
+  );
+}
 
 function EditEntryModal({ entry, onClose }) {
   const { updateEntry } = useTimeTracker();
@@ -432,7 +441,7 @@ function EditEntryModal({ entry, onClose }) {
       </div>
 
       <div className="modal-footer">
-        <button className="btn-secondary bento-modal-btn-outline" onClick={(e) => { const modal = e.target.closest('.bento-modal-overlay'); if (modal) { modal.classList.add('closing'); const content = modal.querySelector('.modal-content'); if (content) content.classList.add('closing'); } setTimeout(onClose, 350); }}>Cancel</button>
+        <EditCancelBtn />
         <button className="btn-primary bento-modal-btn-glow" onClick={handleSave} disabled={isSaving}>
           {isSaving ? 'Saving...' : 'Save Changes'}
         </button>

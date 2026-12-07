@@ -1,8 +1,17 @@
 import React from 'react';
 import { useTimeTracker } from '../context/TimeTrackerContext';
-import ModalShell from './ModalShell';
+import ModalShell, { useSheetClose } from './ModalShell';
 import '../styles/vacation-details-modal.css';
 import { typeTagStyle } from '../utils/entryType';
+
+function VacationCloseBtn() {
+  const close = useSheetClose();
+  return (
+    <button type="button" className="btn-primary bento-modal-btn-glow" style={{ width: '100%' }} onClick={close}>
+      Close
+    </button>
+  );
+}
 
 function VacationDetailsModal({ type, onClose }) {
   const { entries, getCurrentPeriod, leaveSettings } = useTimeTracker();
@@ -118,7 +127,7 @@ function VacationDetailsModal({ type, onClose }) {
           </div>
         </div>
         <div className="modal-actions" style={{ width: '100%' }}>
-          <button className="btn-primary bento-modal-btn-glow" style={{ width: '100%' }} onClick={(e) => { const modal = e.target.closest('.bento-modal-overlay'); if (modal) { modal.classList.add('closing'); const content = modal.querySelector('.modal-content'); if (content) content.classList.add('closing'); } setTimeout(onClose, 350); }}>Close</button>
+          <VacationCloseBtn />
         </div>
       </div>
     </ModalShell>

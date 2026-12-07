@@ -3,7 +3,7 @@ import ModalShell from './ModalShell';
 
 function NoPeriodPrompt({ onOpenSettings, onClose }) {
   return (
-    <ModalShell isOpen={true} onClose={onClose}>
+    <ModalShell compact isOpen={true} onClose={onClose}>
       <div style={{ padding: '20px', textAlign: 'center' }}>
         <h2 style={{ marginBottom: '15px', color: '#e74c3c' }}>⚠️ No Period Found</h2>
         <p style={{ marginBottom: '20px', lineHeight: '1.5' }}>

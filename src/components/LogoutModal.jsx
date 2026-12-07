@@ -5,7 +5,7 @@ const LogoutModal = ({ isOpen, onClose, onConfirm, isSigningOut = false }) => {
   if (!isOpen) return null;
 
   return (
-    <ModalShell onClose={isSigningOut ? () => {} : onClose} closeOnOverlay={false} showCloseButton={false}>
+    <ModalShell compact onClose={isSigningOut ? () => {} : onClose} closeOnOverlay={false} showCloseButton={false}>
       <div style={{ padding: '28px 24px 24px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
         {/* Icon badge */}
         <div style={{

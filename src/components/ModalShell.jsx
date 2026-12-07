@@ -1,7 +1,10 @@
-import React, { useState, useEffect, useRef, createContext, useContext } from 'react';
+import React, { useState, useEffect, useRef, useCallback, createContext, useContext } from 'react';
 import { createPortal } from 'react-dom';
+import { Sheet } from 'glisse';
+import { useGlassPrefs } from '../utils/glassPrefs';
 import '../styles/bento-modals.css'; // Injecting Bento modal overrides globally
 import '../styles/bento-modals-grid.css'; // Grid architecture
+import './GlassSheet.css';
 import { attachSheetDrag } from '../utils/sheetDrag';
 
 // Context so any child can call the animated close without needing a prop chain
@@ -12,7 +15,106 @@ export function useSheetClose() {
   return useContext(SheetCloseContext);
 }
 
-function ModalShell({ onClose, children, contentClassName = '', closeOnOverlay = true, overlayClassName = '', showCloseButton = true, maxWidth = '700px' }) {
+const CLOSE_DELAY_MS = 350;
+
+const COMPACT_CONTENT_CLASSES = [
+  'confirm-modal',
+  'validation-modal',
+  'backup-reminder-modal',
+  'compact-sheet',
+];
+
+function isCompactModal(compact, contentClassName) {
+  if (typeof compact === 'boolean') return compact;
+  if (!contentClassName) return false;
+  return COMPACT_CONTENT_CLASSES.some((cls) => contentClassName.includes(cls));
+}
+
+function ModalShellGlass({
+  onClose,
+  children,
+  title,
+  contentClassName = '',
+  closeOnOverlay = true,
+  showCloseButton = true,
+  maxWidth = '700px',
+  compact,
+}) {
+  const [open, setOpen] = useState(true);
+  const closingRef = useRef(false);
+  const timerRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => () => clearTimeout(timerRef.current), []);
+
+  const handleClose = useCallback(() => {
+    if (closingRef.current) return;
+    closingRef.current = true;
+    setOpen(false);
+    timerRef.current = setTimeout(() => {
+      if (onCloseRef.current) onCloseRef.current();
+    }, CLOSE_DELAY_MS);
+  }, []);
+
+  const isCompact = isCompactModal(compact, contentClassName);
+  const hasTitle = Boolean(title);
+  const showHeaderAction = hasTitle && showCloseButton && Boolean(onClose);
+  const showFloatingDone = !hasTitle && showCloseButton && Boolean(onClose);
+
+  const sheetClassName = [
+    'glass-sheet',
+    isCompact ? 'glass-sheet--compact' : 'glass-sheet--tall',
+    hasTitle ? 'glass-sheet--titled' : 'glass-sheet--untitled',
+  ].join(' ');
+
+  return (
+    <Sheet
+      open={open}
+      onOpenChange={(next) => { if (!next) handleClose(); }}
+      snapPoints={isCompact ? undefined : [0.92]}
+      dismissible={closeOnOverlay !== false}
+      title={hasTitle ? title : undefined}
+      action={
+        showHeaderAction ? (
+          <button type="button" className="glass-sheet-done" onClick={handleClose}>
+            Done
+          </button>
+        ) : undefined
+      }
+      className={sheetClassName}
+      style={maxWidth ? { '--lg-sheet-width': maxWidth } : undefined}
+    >
+      <SheetCloseContext.Provider value={handleClose}>
+        <div className="bento-modal-overlay glass-sheet-legacy">
+          <div className={['modal-content', 'glass-sheet-content', contentClassName].filter(Boolean).join(' ')}>
+            {showFloatingDone && (
+              <button
+                type="button"
+                className="glass-sheet-done glass-sheet-done--floating"
+                onClick={handleClose}
+                aria-label="Close modal"
+              >
+                Done
+              </button>
+            )}
+            {children}
+          </div>
+        </div>
+      </SheetCloseContext.Provider>
+    </Sheet>
+  );
+}
+
+function ModalShellSolid({
+  onClose,
+  children,
+  contentClassName = '',
+  closeOnOverlay = true,
+  overlayClassName = '',
+  showCloseButton = true,
+  maxWidth = '700px',
+}) {
   const [isClosing, setIsClosing] = useState(false);
   const overlayRef = useRef(null);
   const sheetRef = useRef(null);
@@ -21,7 +123,6 @@ function ModalShell({ onClose, children, contentClassName = '', closeOnOverlay =
   onCloseRef.current = onClose;
 
   useEffect(() => {
-    // Lock body scroll
     document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = '';
@@ -33,12 +134,11 @@ function ModalShell({ onClose, children, contentClassName = '', closeOnOverlay =
     setIsClosing(true);
     setTimeout(() => {
       if (onClose) onClose();
-    }, 350); // Wait for animation to finish
+    }, CLOSE_DELAY_MS);
   };
 
   const handleOverlayClick = closeOnOverlay ? handleClose : undefined;
-  
-  // Drag the sheet down from the grey pill or the header to dismiss it, like iOS
+
   useEffect(() => {
     const sheet = sheetRef.current;
     if (!sheet) return undefined;
@@ -67,7 +167,7 @@ function ModalShell({ onClose, children, contentClassName = '', closeOnOverlay =
         style={{ backgroundColor: '#0f172a', display: 'flex', flexDirection: 'column', width: '100%', maxWidth: maxWidth, maxHeight: '90vh', overflow: 'hidden', overscrollBehavior: 'contain', borderTopLeftRadius: '32px', borderTopRightRadius: '32px' }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div 
+        <div
           ref={handleRef}
           className="sheet-handle-container"
           onClick={handleClose}
@@ -83,7 +183,6 @@ function ModalShell({ onClose, children, contentClassName = '', closeOnOverlay =
             Done
           </button>
         )}
-        {/* Provide animated close to all descendants */}
         <SheetCloseContext.Provider value={handleClose}>
           {children}
         </SheetCloseContext.Provider>
@@ -95,11 +194,16 @@ function ModalShell({ onClose, children, contentClassName = '', closeOnOverlay =
     return modalContent;
   }
 
-  // A Glisse sheet is a modal <dialog> in the browser's top layer, which paints above anything
-  // on <body> whatever its z-index. A modal opened from inside one (alerts, confirms) is
-  // portalled into that dialog so it stays visible and clickable.
   const portalTarget = document.querySelector('dialog[open]') || document.body;
   return createPortal(modalContent, portalTarget);
+}
+
+function ModalShell(props) {
+  const { enabled } = useGlassPrefs();
+  if (enabled) {
+    return <ModalShellGlass {...props} />;
+  }
+  return <ModalShellSolid {...props} />;
 }
 
 export default ModalShell;

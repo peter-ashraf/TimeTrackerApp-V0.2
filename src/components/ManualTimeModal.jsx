@@ -1,10 +1,19 @@
 import React, { useState } from 'react';
 import { useTimeTracker } from '../context/TimeTrackerContext';
 import { useTimeEntry } from '../context/TimeEntryContext';
-import ModalShell from './ModalShell';
+import ModalShell, { useSheetClose } from './ModalShell';
 import ConfirmModal from './ConfirmModal';
 import CustomSelect from './CustomSelect';
 import '../styles/manual-time-modal.css';
+
+function ManualCancelBtn() {
+  const close = useSheetClose();
+  return (
+    <button type="button" className="btn-secondary bento-modal-btn-outline" onClick={close}>
+      Cancel
+    </button>
+  );
+}
 
 function ManualTimeModal({ mode, onClose }) {
   const { setEntries, entries, formatDate, getCurrentPeriod, updateEntry, setConfirmModal, confirmModal, showAlert } = useTimeTracker();
@@ -223,7 +232,7 @@ function ManualTimeModal({ mode, onClose }) {
         </div>
 
         <div className="modal-footer">
-          <button className="btn-secondary bento-modal-btn-outline" onClick={(e) => { const modal = e.target.closest('.bento-modal-overlay'); if (modal) { modal.classList.add('closing'); const content = modal.querySelector('.modal-content'); if (content) content.classList.add('closing'); } setTimeout(onClose, 350); }}>Cancel</button>
+          <ManualCancelBtn />
           <button className="btn-primary bento-modal-btn-glow" onClick={handleSave}>Save Time</button>
         </div>
       </ModalShell>

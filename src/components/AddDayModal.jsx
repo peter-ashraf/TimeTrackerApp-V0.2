@@ -4,12 +4,22 @@ import 'react-calendar/dist/Calendar.css';
 import { useTimeTracker } from '../context/TimeTrackerContext';
 import { useTimeEntry } from '../context/TimeEntryContext';
 import GlassSheet from './GlassSheet';
+import { useSheetClose } from './ModalShell';
 import AlertModal from './AlertModal';
 import CustomSelect from './CustomSelect';
 import '../styles/add-day-modal.css';
 import { hasWorkedTimes } from '../utils/entryType';
 
 const SAVE_UI_TIMEOUT_MS = 4000;
+
+function SheetCancelBtn({ disabled }) {
+  const close = useSheetClose();
+  return (
+    <button type="button" className="btn btn-secondary" onClick={close} disabled={disabled}>
+      Cancel
+    </button>
+  );
+}
 
 function AddDayModal({ onClose }) {
   const { entries, showAlert, updateEntry } = useTimeTracker();
@@ -254,7 +264,7 @@ function AddDayModal({ onClose }) {
         </div>
 
         <div className="modal-footer">
-          <button className="btn btn-secondary" onClick={(e) => { const modal = e.target.closest('.bento-modal-overlay'); if (modal) { modal.classList.add('closing'); const content = modal.querySelector('.modal-content'); if (content) content.classList.add('closing'); } setTimeout(onClose, 350); }} disabled={isSaving}>Cancel</button>
+          <SheetCancelBtn disabled={isSaving} />
           <button className="btn btn-primary" onClick={handleSave} disabled={isSaving}>
             {isSaving ? 'Adding...' : `Add ${selectedDates.length === 1 ? 'Day' : 'Days'}`}
           </button>

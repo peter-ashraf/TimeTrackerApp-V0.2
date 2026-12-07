@@ -1,9 +1,18 @@
 import React, { useState } from 'react';
 import { useTimeTracker } from '../context/TimeTrackerContext';
 import { applyBreakToIntervals } from '../hooks/useCalculations';
-import ModalShell from './ModalShell';
+import ModalShell, { useSheetClose } from './ModalShell';
 import AlertModal from './AlertModal';
 import '../styles/add-break-modal.css';
+
+function BreakCancelBtn() {
+  const close = useSheetClose();
+  return (
+    <button type="button" className="btn-secondary bento-modal-btn-outline" onClick={close}>
+      Cancel
+    </button>
+  );
+}
 
 function AddBreakModal({ onClose }) {
   const { entries, formatDate, updateEntry } = useTimeTracker();
@@ -154,9 +163,7 @@ function AddBreakModal({ onClose }) {
           
         </div>
         <div className="modal-footer">
-          <button className="btn-secondary bento-modal-btn-outline" onClick={(e) => { const modal = e.target.closest('.bento-modal-overlay'); if (modal) { modal.classList.add('closing'); const content = modal.querySelector('.modal-content'); if (content) content.classList.add('closing'); } setTimeout(onClose, 350); }}>
-            Cancel
-          </button>
+          <BreakCancelBtn />
           <button className="btn-primary bento-modal-btn-glow" onClick={handleSave}>
             Save Break
           </button>
