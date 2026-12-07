@@ -245,36 +245,36 @@ function Header({ currentView, setCurrentView, isHeaderCollapsed, onRefresh, onS
             )
           )}
         </div>
-
-        <LogoutModal
-          isOpen={showLogoutModal}
-          onClose={cancelLogout}
-          onConfirm={confirmLogout}
-          isSigningOut={isLoggingOut}
-        />
-        <Suspense fallback={<div className="modal-loading-overlay">Loading...</div>}>
-          <UserSettingsModal
-            isOpen={showUserSettingsModal}
-            onClose={closeUserSettings}
-            defaultTab={userSettingsDefaultTab}
-          />
-        </Suspense>
-        <SessionToast
-          isVisible={showSessionWarning}
-          message="You will be logged out in 5 minutes, click here to modify the session time"
-          onClose={handleToastClose}
-          onToastClick={handleToastClick}
-        />
-        <SessionToast
-          isVisible={!!cloudAuthMessage}
-          message={cloudAuthMessage}
-          onClose={dismissCloudAuthMessage}
-          onToastClick={dismissCloudAuthMessage}
-          actionLabel={isLoggingOut ? 'Signing out…' : 'Log out'}
-          actionBusy={isLoggingOut}
-          onAction={logoutFromCloudNotice}
-        />
       </header>
+
+      <LogoutModal
+        isOpen={showLogoutModal}
+        onClose={cancelLogout}
+        onConfirm={confirmLogout}
+        isSigningOut={isLoggingOut}
+      />
+      <Suspense fallback={<div className="modal-loading-overlay">Loading...</div>}>
+        <UserSettingsModal
+          isOpen={showUserSettingsModal}
+          onClose={closeUserSettings}
+          defaultTab={userSettingsDefaultTab}
+        />
+      </Suspense>
+      <SessionToast
+        isVisible={showSessionWarning}
+        message="You will be logged out in 5 minutes, click here to modify the session time"
+        onClose={handleToastClose}
+        onToastClick={handleToastClick}
+      />
+      <SessionToast
+        isVisible={!!cloudAuthMessage}
+        message={cloudAuthMessage}
+        onClose={dismissCloudAuthMessage}
+        onToastClick={dismissCloudAuthMessage}
+        actionLabel={isLoggingOut ? 'Signing out…' : 'Log out'}
+        actionBusy={isLoggingOut}
+        onAction={logoutFromCloudNotice}
+      />
     </>
   );
 }

@@ -44,6 +44,7 @@ html body .glass-sheet--compact .bento-modal-overlay.glass-sheet-legacy .modal-c
 /* Width caps per modal family (callers can still override via ModalShell maxWidth prop). */
 .glass-sheet {
   --lg-sheet-width: 620px;
+  pointer-events: auto !important;
 }
 .glass-sheet--compact {
   --lg-sheet-width: 460px;

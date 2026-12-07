@@ -1,11 +1,21 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useSupabaseAuth } from '../context/SupabaseAuthContext';
 import { useTimeTracker } from '../context/TimeTrackerContext';
 import { useUserPreferences } from '../context/UserPreferencesContext';
 import GlassSheet from './GlassSheet';
+import { useSheetClose } from './ModalShell';
 import CustomSelect from './CustomSelect';
 import LiquidSegmented from './LiquidSegmented';
 import '../styles/user-settings-modal.css';
+
+function UserSettingsSheetCloseBtn({ className, disabled, children }) {
+  const closeSheet = useSheetClose();
+  return (
+    <button type="button" className={className} onClick={closeSheet} disabled={disabled}>
+      {children}
+    </button>
+  );
+}
 
 
 function UserSettingsModal({ isOpen, onClose, defaultTab = 'username' }) {
@@ -24,6 +34,12 @@ function UserSettingsModal({ isOpen, onClose, defaultTab = 'username' }) {
   const [errors, setErrors] = useState({});
   const [activeTab, setActiveTab] = useState(defaultTab);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      setActiveTab(defaultTab);
+    }
+  }, [isOpen, defaultTab]);
 
   if (!isOpen) return null;
 
@@ -500,14 +516,12 @@ function UserSettingsModal({ isOpen, onClose, defaultTab = 'username' }) {
       <div className="form-actions">
         {activeTab === 'username' && (
           <>
-            <button
-              type="button"
+            <UserSettingsSheetCloseBtn
               className="btn btn-secondary"
-              onClick={onClose}
               disabled={isSubmitting}
             >
               Cancel
-            </button>
+            </UserSettingsSheetCloseBtn>
             <button
               type="submit"
               className="btn btn-primary"
@@ -530,14 +544,12 @@ function UserSettingsModal({ isOpen, onClose, defaultTab = 'username' }) {
         )}
         {activeTab === 'session' && (
           <>
-            <button
-              type="button"
+            <UserSettingsSheetCloseBtn
               className="btn btn-secondary"
-              onClick={onClose}
               disabled={isSubmitting}
             >
               Cancel
-            </button>
+            </UserSettingsSheetCloseBtn>
             <button
               type="submit"
               className="btn btn-primary"
@@ -560,14 +572,12 @@ function UserSettingsModal({ isOpen, onClose, defaultTab = 'username' }) {
         )}
         {activeTab === 'password' && (
           <>
-            <button
-              type="button"
+            <UserSettingsSheetCloseBtn
               className="btn btn-secondary"
-              onClick={onClose}
               disabled={isSubmitting}
             >
               Cancel
-            </button>
+            </UserSettingsSheetCloseBtn>
             <button
               type="submit"
               className="btn btn-primary"
@@ -589,13 +599,9 @@ function UserSettingsModal({ isOpen, onClose, defaultTab = 'username' }) {
           </>
         )}
         {activeTab === 'appearance' && (
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={onClose}
-          >
+          <UserSettingsSheetCloseBtn className="btn btn-primary">
             Done
-          </button>
+          </UserSettingsSheetCloseBtn>
         )}
       </div>
     </GlassSheet>

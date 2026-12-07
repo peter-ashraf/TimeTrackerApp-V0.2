@@ -69,7 +69,7 @@ function ModalShellGlass({
     hasTitle ? 'glass-sheet--titled' : 'glass-sheet--untitled',
   ].join(' ');
 
-  return (
+  const sheetContent = (
     <Sheet
       open={open}
       onOpenChange={(next) => { if (!next) handleClose(); }}
@@ -107,6 +107,12 @@ function ModalShellGlass({
       </SheetCloseContext.Provider>
     </Sheet>
   );
+
+  if (typeof document === 'undefined') {
+    return sheetContent;
+  }
+
+  return createPortal(sheetContent, document.body);
 }
 
 function ModalShellSolid({
