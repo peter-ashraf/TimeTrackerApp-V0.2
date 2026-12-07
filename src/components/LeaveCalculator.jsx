@@ -4,6 +4,7 @@ import { extractBreaksFromIntervals, calculateHoursWorkedFromIntervals } from '.
 import { parseIntervals } from '../utils/timeEntrySyncPlanner';
 import hapticFeedback from '../utils/hapticFeedback';
 import ModalShell, { useSheetClose } from './ModalShell';
+import LiquidSegmented from './LiquidSegmented';
 import '../styles/leave-calculator.css';
 
 const getCurrentTimeStr = () => {
@@ -474,32 +475,19 @@ const LeaveCalculator = ({ selectedDate, onClose }) => {
 
       <div className="modal-body leave-calculator">
         {/* Native iOS Segmented Capsule */}
-        <div className="ios-calc-segmented" role="tablist" aria-label="Calculation mode">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={calcMode === 'forward'}
-            className={`ios-calc-seg-btn ${calcMode === 'forward' ? 'active' : ''}`}
-            onClick={() => {
-              hapticFeedback.buttonClick();
-              setCalcMode('forward');
-            }}
-          >
-            Leave Time
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={calcMode === 'reverse'}
-            className={`ios-calc-seg-btn ${calcMode === 'reverse' ? 'active' : ''}`}
-            onClick={() => {
-              hapticFeedback.buttonClick();
-              setCalcMode('reverse');
-            }}
-          >
-            Overtime Target
-          </button>
-        </div>
+        <LiquidSegmented
+          role="tablist"
+          ariaLabel="Calculation mode"
+          value={calcMode}
+          onChange={(next) => {
+            hapticFeedback.buttonClick();
+            setCalcMode(next);
+          }}
+          options={[
+            { value: 'forward', label: 'Leave Time' },
+            { value: 'reverse', label: 'Overtime Target' },
+          ]}
+        />
 
         {/* Group 1: Top Results (.insetGrouped — locked 4-block structure across all modes/states) */}
         <div className="ios-inset-group">
@@ -693,22 +681,17 @@ const LeaveCalculator = ({ selectedDate, onClose }) => {
               <div className="ios-inset-sep" />
               <div className="ios-inset-row is-tall">
                 <span className="ios-row-label">Apply As</span>
-                <div className="ios-inline-seg">
-                  <button
-                    type="button"
-                    className={`ios-inline-seg-btn ${overtimeMode === 'spend' ? 'active' : ''}`}
-                    onClick={() => setOvertimeMode('spend')}
-                  >
-                    Add Today
-                  </button>
-                  <button
-                    type="button"
-                    className={`ios-inline-seg-btn ${overtimeMode === 'keep' ? 'active' : ''}`}
-                    onClick={() => setOvertimeMode('keep')}
-                  >
-                    Period Total
-                  </button>
-                </div>
+                <LiquidSegmented
+                  compact
+                  ariaLabel="Apply overtime target as"
+                  className="ios-inline-seg-liquid"
+                  value={overtimeMode}
+                  onChange={(next) => setOvertimeMode(next)}
+                  options={[
+                    { value: 'spend', label: 'Add Today' },
+                    { value: 'keep', label: 'Period Total' },
+                  ]}
+                />
               </div>
             </>
           )}

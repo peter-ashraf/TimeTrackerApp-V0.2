@@ -3,6 +3,7 @@ import { useSupabaseAuth } from '../context/SupabaseAuthContext';
 import { useUsernameValidation } from '../hooks/useUsernameValidation';
 import '../styles/login-screen.css';
 import ModalShell from './ModalShell';
+import AppSwitch from './AppSwitch';
 import { withTimeout, LOGIN_TIMEOUT_MESSAGE } from '../utils/asyncGuards';
 
 // Safety net on top of the per-step timeouts in SupabaseAuthContext (about
@@ -371,16 +372,16 @@ const LoginScreen = () => {
           </div>
 
           {isLoginMode && (
-            <label className="login-checkbox-group">
-              <input
-                type="checkbox"
-                name="rememberMe"
+            <div className="login-checkbox-group">
+              <AppSwitch
+                ariaLabel="Remember me for 30 days"
                 checked={formData.rememberMe}
-                onChange={handleInputChange}
-                className="login-checkbox"
+                onCheckedChange={(checked) =>
+                  handleInputChange({ target: { name: 'rememberMe', type: 'checkbox', checked } })
+                }
               />
               <span>Remember me for 30 days</span>
-            </label>
+            </div>
           )}
 
           {!isLoginMode && (
@@ -471,6 +472,7 @@ const LoginScreen = () => {
       {/* Password Reset Modal */}
       {showPasswordReset && (
         <ModalShell 
+          compact
           isOpen={showPasswordReset} 
           onClose={() => {
             setShowPasswordReset(false);

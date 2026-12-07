@@ -1,8 +1,10 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { useGlassPrefs } from '../utils/glassPrefs';
+import LiquidMenu from './LiquidMenu';
 import '../styles/custom-select.css';
 
 const CustomSelect = ({
-    options,
+    options = [],
     value,
     onChange,
     id,
@@ -11,13 +13,15 @@ const CustomSelect = ({
     placeholder = 'Select an option',
     dropUp = false
 }) => {
+    const { enabled: glassEnabled } = useGlassPrefs();
     const [isOpen, setIsOpen] = useState(false);
     const containerRef = useRef(null);
 
     const selectedOption = options.find(opt => String(opt.value) === String(value)) || null;
 
-    // Handle outside click to close
+    // Handle outside click to close (Solid mode)
     useEffect(() => {
+        if (glassEnabled) return undefined;
         const handleOutsideClick = (event) => {
             if (containerRef.current && !containerRef.current.contains(event.target)) {
                 setIsOpen(false);
@@ -26,7 +30,7 @@ const CustomSelect = ({
 
         document.addEventListener('mousedown', handleOutsideClick);
         return () => document.removeEventListener('mousedown', handleOutsideClick);
-    }, []);
+    }, [glassEnabled]);
 
     const handleToggle = () => {
         if (!disabled) setIsOpen(!isOpen);
@@ -36,6 +40,52 @@ const CustomSelect = ({
         onChange({ target: { name, value: optionValue } });
         setIsOpen(false);
     };
+
+    const menuItems = useMemo(
+        () =>
+            options.map((option) => ({
+                id: String(option.value),
+                label: option.label,
+                disabled: Boolean(option.disabled),
+                selected: String(option.value) === String(value) && !option.disabled,
+                onSelect: () => handleSelect(option.value),
+            })),
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [options, value, name],
+    );
+
+    if (glassEnabled) {
+        return (
+            <div
+                className={`custom-select-container custom-select-container--glass ${isOpen ? 'open' : ''} ${disabled ? 'disabled' : ''}`}
+                id={id}
+            >
+                <LiquidMenu
+                    open={isOpen}
+                    onOpenChange={setIsOpen}
+                    disabled={disabled}
+                    matchTriggerWidth
+                    ariaLabel={placeholder}
+                    items={menuItems}
+                    className="lg-select-menu-wrap"
+                    renderTrigger={({ open, triggerProps }) => (
+                        <button
+                            type="button"
+                            className={`custom-select-trigger lg-select-trigger ${open ? 'is-open' : ''}`}
+                            {...triggerProps}
+                        >
+                            <span className="custom-select-value">
+                                {selectedOption ? selectedOption.label : placeholder}
+                            </span>
+                            <span className="custom-select-icon">
+                                <i className={`fa-solid fa-chevron-down ${open ? 'rotated' : ''}`}></i>
+                            </span>
+                        </button>
+                    )}
+                />
+            </div>
+        );
+    }
 
     return (
         <div

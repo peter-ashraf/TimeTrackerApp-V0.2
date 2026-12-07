@@ -4,6 +4,7 @@ import { useTimeTracker } from '../context/TimeTrackerContext';
 import { useUserPreferences } from '../context/UserPreferencesContext';
 import GlassSheet from './GlassSheet';
 import CustomSelect from './CustomSelect';
+import LiquidSegmented from './LiquidSegmented';
 import '../styles/user-settings-modal.css';
 
 
@@ -240,36 +241,20 @@ function UserSettingsModal({ isOpen, onClose, defaultTab = 'username' }) {
         <p className="user-settings-subtitle">Manage your account credentials and session</p>
       </div>
 
-      <div className="user-settings-tabs">
-        <button
-          className={`tab-btn ${activeTab === 'username' ? 'active' : ''}`}
-          onClick={() => handleTabSwitch('username')}
-        >
-          <span className="tab-icon"><i className="fa-solid fa-user"></i></span>
-          <span className="tab-label">Username</span>
-        </button>
-        <button
-          className={`tab-btn ${activeTab === 'password' ? 'active' : ''}`}
-          onClick={() => handleTabSwitch('password')}
-        >
-          <span className="tab-icon"><i className="fa-solid fa-lock"></i></span>
-          <span className="tab-label">Password</span>
-        </button>
-        <button
-          className={`tab-btn ${activeTab === 'session' ? 'active' : ''}`}
-          onClick={() => handleTabSwitch('session')}
-        >
-          <span className="tab-icon"><i className="fa-solid fa-clock"></i></span>
-          <span className="tab-label">Session</span>
-        </button>
-        <button
-          className={`tab-btn ${activeTab === 'appearance' ? 'active' : ''}`}
-          onClick={() => handleTabSwitch('appearance')}
-        >
-          <span className="tab-icon"><i className="fa-solid fa-palette"></i></span>
-          <span className="tab-label">Appearance</span>
-        </button>
-      </div>
+      <LiquidSegmented
+        role="tablist"
+        ariaLabel="User settings tabs"
+        className="user-settings-tabs-liquid"
+        compact
+        value={activeTab}
+        onChange={handleTabSwitch}
+        options={[
+          { value: 'username', label: 'Username', icon: <i className="fa-solid fa-user" /> },
+          { value: 'password', label: 'Password', icon: <i className="fa-solid fa-lock" /> },
+          { value: 'session', label: 'Session', icon: <i className="fa-solid fa-clock" /> },
+          { value: 'appearance', label: 'Theme', icon: <i className="fa-solid fa-palette" /> },
+        ]}
+      />
 
       {errors.submit && (
         <div className="error-message">
@@ -481,32 +466,16 @@ function UserSettingsModal({ isOpen, onClose, defaultTab = 'username' }) {
                 <span className="label-icon"><i className="fa-solid fa-palette"></i></span>
                 Application Theme
               </label>
-              <div className="theme-options">
-                <button
-                  type="button"
-                  className={`theme-option-btn ${theme === 'light' ? 'selected' : ''}`}
-                  onClick={() => setTheme('light')}
-                >
-                  <span className="option-icon"><i className="fa-solid fa-sun"></i></span>
-                  <span className="option-label">Light</span>
-                </button>
-                <button
-                  type="button"
-                  className={`theme-option-btn ${theme === 'dark' ? 'selected' : ''}`}
-                  onClick={() => setTheme('dark')}
-                >
-                  <span className="option-icon"><i className="fa-solid fa-moon"></i></span>
-                  <span className="option-label">Dark</span>
-                </button>
-                <button
-                  type="button"
-                  className={`theme-option-btn ${theme === 'system' ? 'selected' : ''}`}
-                  onClick={() => setTheme('system')}
-                >
-                  <span className="option-icon"><i className="fa-solid fa-desktop"></i></span>
-                  <span className="option-label">System</span>
-                </button>
-              </div>
+              <LiquidSegmented
+                ariaLabel="Application theme"
+                value={theme}
+                onChange={(next) => setTheme(next)}
+                options={[
+                  { value: 'light', label: 'Light', icon: <i className="fa-solid fa-sun" /> },
+                  { value: 'dark', label: 'Dark', icon: <i className="fa-solid fa-moon" /> },
+                  { value: 'system', label: 'System', icon: <i className="fa-solid fa-desktop" /> },
+                ]}
+              />
             </div>
 
             <div className="info-card">

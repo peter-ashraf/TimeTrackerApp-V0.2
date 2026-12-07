@@ -30,6 +30,8 @@ import {
 import { notificationManager } from "../utils/notificationManager";
 import CustomSelect from "./CustomSelect";
 import AppSwitch from "./AppSwitch";
+import LiquidSegmented from "./LiquidSegmented";
+import { GlassSlider } from "@pavlonekrasov/liquid-glass-web";
 import { useGlassPrefs, setGlassEnabled, setGlassIntensity } from "../utils/glassPrefs";
 import { APP_ICONS, appIconHandoffUrl, getAppIcon, setAppIcon } from "../utils/appIcon";
 import {
@@ -2014,18 +2016,16 @@ function Settings() {
                   </div>
                 </div>
                 <div className="spoke-row" style={{ flexWrap: 'wrap', gap: 8, justifyContent: 'flex-start' }}>
-                    <button type="button" aria-pressed={theme === 'light'} onClick={() => setTheme('light')}
-                      style={{ padding: '6px 14px', borderRadius: '999px', fontSize: '0.82rem', fontWeight: 700, background: theme === 'light' ? 'var(--accent-cyan)' : 'var(--bg-tertiary)', color: theme === 'light' ? '#000' : 'var(--text-secondary)', border: 'none', cursor: 'pointer' }}>
-                      <i className="fa-solid fa-sun" style={{ marginRight: 6 }} />Light
-                    </button>
-                    <button type="button" aria-pressed={theme === 'dark'} onClick={() => setTheme('dark')}
-                      style={{ padding: '6px 14px', borderRadius: '999px', fontSize: '0.82rem', fontWeight: 700, background: theme === 'dark' ? 'var(--accent-cyan)' : 'var(--bg-tertiary)', color: theme === 'dark' ? '#000' : 'var(--text-secondary)', border: 'none', cursor: 'pointer' }}>
-                      <i className="fa-solid fa-moon" style={{ marginRight: 6 }} />Dark
-                    </button>
-                    <button type="button" aria-pressed={theme === 'system'} onClick={() => setTheme('system')}
-                      style={{ padding: '6px 14px', borderRadius: '999px', fontSize: '0.82rem', fontWeight: 700, background: theme === 'system' ? 'var(--accent-cyan)' : 'var(--bg-tertiary)', color: theme === 'system' ? '#000' : 'var(--text-secondary)', border: 'none', cursor: 'pointer' }}>
-                      <i className="fa-solid fa-desktop" style={{ marginRight: 6 }} />System
-                    </button>
+                  <LiquidSegmented
+                    ariaLabel="Theme appearance"
+                    value={theme}
+                    onChange={(next) => setTheme(next)}
+                    options={[
+                      { value: 'light', label: 'Light', icon: <i className="fa-solid fa-sun" /> },
+                      { value: 'dark', label: 'Dark', icon: <i className="fa-solid fa-moon" /> },
+                      { value: 'system', label: 'System', icon: <i className="fa-solid fa-desktop" /> },
+                    ]}
+                  />
                 </div>
               </div>
             </div>
@@ -2047,19 +2047,32 @@ function Settings() {
                         <span className="spoke-row-hint">Higher is more see-through with stronger blur</span>
                       </div>
                     </div>
-                    <div className="spoke-row" role="group" aria-label="Liquid glass intensity" style={{ flexWrap: 'wrap', gap: 8, justifyContent: 'flex-start' }}>
-                    <button type="button" aria-pressed={glass.intensity === 'low'} onClick={() => setGlassIntensity('low')}
-                      style={{ padding: '6px 14px', borderRadius: '999px', fontSize: '0.82rem', fontWeight: 700, background: glass.intensity === 'low' ? 'var(--accent-cyan)' : 'var(--bg-tertiary)', color: glass.intensity === 'low' ? '#000' : 'var(--text-secondary)', border: 'none', cursor: 'pointer' }}>
-                      Low
-                    </button>
-                    <button type="button" aria-pressed={glass.intensity === 'medium'} onClick={() => setGlassIntensity('medium')}
-                      style={{ padding: '6px 14px', borderRadius: '999px', fontSize: '0.82rem', fontWeight: 700, background: glass.intensity === 'medium' ? 'var(--accent-cyan)' : 'var(--bg-tertiary)', color: glass.intensity === 'medium' ? '#000' : 'var(--text-secondary)', border: 'none', cursor: 'pointer' }}>
-                      Medium
-                    </button>
-                    <button type="button" aria-pressed={glass.intensity === 'high'} onClick={() => setGlassIntensity('high')}
-                      style={{ padding: '6px 14px', borderRadius: '999px', fontSize: '0.82rem', fontWeight: 700, background: glass.intensity === 'high' ? 'var(--accent-cyan)' : 'var(--bg-tertiary)', color: glass.intensity === 'high' ? '#000' : 'var(--text-secondary)', border: 'none', cursor: 'pointer' }}>
-                      High
-                    </button>
+                    <div className="spoke-row spoke-row-full" style={{ gap: 12 }}>
+                      <div style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
+                        <GlassSlider
+                          aria-label="Liquid glass intensity"
+                          min={0}
+                          max={2}
+                          step={1}
+                          value={glass.intensity === 'low' ? 0 : glass.intensity === 'high' ? 2 : 1}
+                          onValueChange={(val) => {
+                            const next = val <= 0.5 ? 'low' : val >= 1.5 ? 'high' : 'medium';
+                            setGlassIntensity(next);
+                          }}
+                          optics={{ tintColor: '#00f0ff' }}
+                        />
+                      </div>
+                      <LiquidSegmented
+                        ariaLabel="Liquid glass intensity"
+                        compact
+                        value={glass.intensity}
+                        onChange={(next) => setGlassIntensity(next)}
+                        options={[
+                          { value: 'low', label: 'Low' },
+                          { value: 'medium', label: 'Medium' },
+                          { value: 'high', label: 'High' },
+                        ]}
+                      />
                     </div>
                   </>
                 )}
@@ -2464,7 +2477,7 @@ function Settings() {
 
       {/* ═══ Add/Edit Pay Period form: rendered as a sibling sheet so it stacks ABOVE the Pay Periods spoke ═══ */}
       {showAddPeriod && (
-        <ModalShell onClose={() => { setShowAddPeriod(false); setEditingPeriodId(null); }}>
+        <ModalShell compact onClose={() => { setShowAddPeriod(false); setEditingPeriodId(null); }}>
           <div style={{ padding: '24px 20px' }}>
             <h2 style={{ margin: '0 0 20px', fontSize: '1.3rem', fontWeight: 800 }}>{editingPeriodId ? 'Edit Period' : 'Add Pay Period'}</h2>
             <form onSubmit={handleAddPeriod} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
