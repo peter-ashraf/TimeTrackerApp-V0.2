@@ -256,6 +256,10 @@ html[data-glass="on"] .bento-header--glass .bento-header-right {
 .lg-segmented-tabbar .lgw-tab.is-active {
   color: var(--accent-cyan, #00f0ff) !important;
 }
+.lg-segmented-tabbar .lgw-tab:focus:not(:focus-visible),
+.lg-segmented-tabbar .lgw-tab:not(.is-active):focus-visible {
+  outline: none !important;
+}
 :root[data-theme="light"] .lg-segmented-tabbar .lgw-tab.is-active {
   color: #0e7490 !important;
 }

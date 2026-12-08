@@ -60,7 +60,7 @@ const OfflineIndicator = ({
   }, [currentUser?.id]);
 
   useEffect(() => {
-    if (!showSyncPopover) return undefined;
+    if (!showSyncPopover || glassEnabled) return undefined;
     const handleOutside = (e) => {
       if (statusContainerRef.current && !statusContainerRef.current.contains(e.target)) {
         setShowSyncPopover(false);

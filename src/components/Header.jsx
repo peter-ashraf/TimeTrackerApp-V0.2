@@ -122,7 +122,8 @@ function Header({ currentView, setCurrentView, isHeaderCollapsed, onRefresh, onS
   };
 
   const handleUserSettings = (defaultTab = 'username') => {
-    setUserSettingsDefaultTab(defaultTab);
+    const tab = typeof defaultTab === 'string' ? defaultTab : 'username';
+    setUserSettingsDefaultTab(tab);
     setShowUserSettingsModal(true);
   };
 
@@ -223,7 +224,7 @@ function Header({ currentView, setCurrentView, isHeaderCollapsed, onRefresh, onS
                 size="sm"
                 type="button"
                 className="lg-header-icon-btn lg-header-avatar-btn"
-                onClick={handleUserSettings}
+                onClick={() => handleUserSettings('username')}
                 title="Settings & Profile"
                 aria-label="Settings and Profile"
                 optics={{ tintColor: activeTheme === 'light' ? '#0891b2' : '#00f0ff', bodyOpacity: 0.2 }}
@@ -235,7 +236,7 @@ function Header({ currentView, setCurrentView, isHeaderCollapsed, onRefresh, onS
             ) : (
               <button
                 className="bento-avatar-btn"
-                onClick={handleUserSettings}
+                onClick={() => handleUserSettings('username')}
                 title="Settings & Profile"
               >
                 <div className="avatar-circle">

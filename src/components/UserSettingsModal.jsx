@@ -31,15 +31,21 @@ function UserSettingsModal({ isOpen, onClose, defaultTab = 'username' }) {
     sessionTimeout: sessionTimeout
   });
 
+  const safeDefaultTab =
+    typeof defaultTab === 'string' &&
+    ['username', 'password', 'session', 'appearance'].includes(defaultTab)
+      ? defaultTab
+      : 'username';
+
   const [errors, setErrors] = useState({});
-  const [activeTab, setActiveTab] = useState(defaultTab);
+  const [activeTab, setActiveTab] = useState(safeDefaultTab);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
-      setActiveTab(defaultTab);
+      setActiveTab(safeDefaultTab);
     }
-  }, [isOpen, defaultTab]);
+  }, [isOpen, safeDefaultTab]);
 
   if (!isOpen) return null;
 

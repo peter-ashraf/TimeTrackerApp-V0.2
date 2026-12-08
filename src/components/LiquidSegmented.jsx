@@ -126,16 +126,23 @@ function LiquidSegmented({
     );
   }
 
+  const blurActiveTab = () => {
+    const focused = hostRef.current?.querySelector('.lgw-tab:focus');
+    focused?.blur?.();
+  };
+
   return (
     <div
       ref={hostRef}
       className={['lg-segmented-host', className].filter(Boolean).join(' ')}
       style={loupeVars}
+      onPointerDownCapture={blurActiveTab}
     >
       <GlassTabBar
         items={tabItems}
         value={String(value ?? '')}
         onChange={(nextId) => {
+          blurActiveTab();
           const matched = options.find((opt) => String(opt.value) === String(nextId));
           if (matched && !matched.disabled) {
             onChange?.(matched.value);

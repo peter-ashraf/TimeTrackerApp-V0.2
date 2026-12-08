@@ -351,10 +351,7 @@ function LiquidMenu({
       scrubCleanupRef.current = null;
       stopAutoScroll();
 
-      suppressNextClickRef.current = true;
-      setTimeout(() => {
-        suppressNextClickRef.current = false;
-      }, 0);
+      suppressNextClickRef.current = Date.now() + 400;
 
       if (cancelled) {
         if (!wasOpen) onOpenChangeRef.current?.(false);
@@ -395,7 +392,7 @@ function LiquidMenu({
   };
 
   const handleTriggerClick = (e) => {
-    if (suppressNextClickRef.current) {
+    if (typeof suppressNextClickRef.current === 'number' && Date.now() < suppressNextClickRef.current) {
       e.preventDefault();
       e.stopPropagation();
       return;
