@@ -439,7 +439,7 @@ function Settings() {
   } = useTimeTracker();
 
   const { setPeriods, markPeriodDirty, setCurrentPeriodId, deletePeriod } = usePayPeriod();
-  const { reminderSettings, setReminderSettings, userPreferences, updatePreferences, theme, setTheme } = useUserPreferences();
+  const { reminderSettings, setReminderSettings, userPreferences, updatePreferences, theme, setTheme, activeTheme } = useUserPreferences();
   const [appIcon, setAppIconState] = useState(getAppIcon);
 
   // ✅ ADDED: Get auth functions
