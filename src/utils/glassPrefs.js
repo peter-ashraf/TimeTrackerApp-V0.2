@@ -54,9 +54,9 @@ export function resolveGlassStageProps(intensity, isDark) {
   if (normalized === 'low') {
     return {
       variant: 'tinted',
-      refraction: 0.45,
-      dispersion: 0.2,
-      frost: 8,
+      refraction: 0.55,
+      dispersion: 0.3,
+      frost: 6,
       engine: 'frost',
       optics,
     };
@@ -65,9 +65,9 @@ export function resolveGlassStageProps(intensity, isDark) {
   if (normalized === 'high') {
     return {
       variant: 'clear',
-      refraction: 1.25,
-      dispersion: 0.9,
-      frost: 0.8,
+      refraction: 1.3,
+      dispersion: 1.0,
+      frost: 0.6,
       engine: 'auto',
       optics,
     };
@@ -75,9 +75,9 @@ export function resolveGlassStageProps(intensity, isDark) {
 
   return {
     variant: 'regular',
-    refraction: 1.0,
-    dispersion: 0.62,
-    frost: 2.2,
+    refraction: 1.08,
+    dispersion: 0.78,
+    frost: 1.6,
     engine: 'auto',
     optics,
   };

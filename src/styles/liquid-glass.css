@@ -183,6 +183,42 @@ html[data-glass="on"] .bento-header--glass .bento-header-right {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.lg-segmented-tabbar {
+  width: 100% !important;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.lg-segmented-tabbar .lgw-tabbar__track {
+  width: 100%;
+}
+.lg-segmented-tabbar .lgw-tab {
+  flex: 1 1 0;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 40px !important;
+  padding: 4px 10px !important;
+  flex-direction: row !important;
+  gap: 6px !important;
+}
+.lg-segmented-tabbar--compact .lgw-tab {
+  min-height: 34px !important;
+  padding: 3px 8px !important;
+}
+.lg-segmented-tabbar .lgw-tab__label {
+  font-size: 0.82rem !important;
+  font-weight: 600 !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lg-segmented-tabbar--compact .lgw-tab__label {
+  font-size: 0.76rem !important;
+}
+.lg-segmented-tabbar .lgw-tab.is-active {
+  color: var(--accent-cyan, #00f0ff) !important;
+}
+:root[data-theme="light"] .lg-segmented-tabbar .lgw-tab.is-active {
+  color: #0e7490 !important;
+}
 .ios-inline-seg-liquid {
   width: auto !important;
   min-width: 170px;
@@ -296,6 +332,20 @@ html[data-glass="on"] .bento-header--glass .bento-header-right {
 }
 .lg-menu-list::-webkit-scrollbar {
   display: none;
+}
+.lg-menu-pill-wrap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  border-radius: 13px;
+  z-index: 3;
+  pointer-events: none;
+}
+.lg-menu-pill-glass {
+  position: absolute !important;
+  inset: 0;
+  pointer-events: none;
 }
 .lg-menu-pill {
   position: absolute;

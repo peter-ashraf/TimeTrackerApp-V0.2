@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { GlassButton } from '@pavlonekrasov/liquid-glass-web';
-import { useGlassPrefs } from '../utils/glassPrefs';
+import { resolveGlassStageProps, useGlassPrefs } from '../utils/glassPrefs';
 import { useLiquidStage } from '../hooks/useLiquidStage';
 
 const VARIANT_TINTS = {
@@ -24,14 +24,19 @@ function LiquidButton({
   type = 'button',
   ...rest
 }) {
-  const { enabled } = useGlassPrefs();
+  const { enabled, intensity } = useGlassPrefs();
   const { isDark } = useLiquidStage();
+
+  const stageProps = useMemo(
+    () => resolveGlassStageProps(intensity, isDark),
+    [intensity, isDark],
+  );
 
   const optics = useMemo(() => {
     const preset = VARIANT_TINTS[variant] || VARIANT_TINTS.secondary;
     const tintColor = isDark ? preset.dark : preset.light;
-    if (!tintColor) return { bodyOpacity: preset.bodyOpacity };
-    return { tintColor, bodyOpacity: preset.bodyOpacity };
+    if (!tintColor) return { foreground: isDark ? 'light' : 'dark', bodyOpacity: preset.bodyOpacity };
+    return { foreground: isDark ? 'light' : 'dark', tintColor, bodyOpacity: preset.bodyOpacity };
   }, [variant, isDark]);
 
   if (!enabled) {
@@ -46,6 +51,11 @@ function LiquidButton({
     <GlassButton
       type={type}
       size={size}
+      variant={stageProps.variant}
+      refraction={stageProps.refraction}
+      dispersion={stageProps.dispersion}
+      frost={stageProps.frost}
+      engine={stageProps.engine}
       optics={optics}
       className={['lg-action-btn', `lg-action-btn--${variant}`, className].filter(Boolean).join(' ')}
       style={style}

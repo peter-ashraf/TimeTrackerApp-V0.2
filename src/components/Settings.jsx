@@ -32,7 +32,7 @@ import CustomSelect from "./CustomSelect";
 import AppSwitch from "./AppSwitch";
 import LiquidSegmented from "./LiquidSegmented";
 import { GlassSlider } from "@pavlonekrasov/liquid-glass-web";
-import { useGlassPrefs, setGlassEnabled, setGlassIntensity } from "../utils/glassPrefs";
+import { useGlassPrefs, setGlassEnabled, setGlassIntensity, resolveGlassStageProps } from "../utils/glassPrefs";
 import { APP_ICONS, appIconHandoffUrl, getAppIcon, setAppIcon } from "../utils/appIcon";
 import {
   clearPendingTimeEntrySync,
@@ -2060,7 +2060,7 @@ function Settings() {
                             const next = val <= 0.5 ? 'low' : val >= 1.5 ? 'high' : 'medium';
                             setGlassIntensity(next);
                           }}
-                          optics={{ tintColor: '#00f0ff' }}
+                          {...resolveGlassStageProps(glass.intensity, activeTheme !== 'light')}
                         />
                       </div>
                       <LiquidSegmented

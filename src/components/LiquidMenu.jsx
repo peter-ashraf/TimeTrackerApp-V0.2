@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 
 import { createPortal } from 'react-dom';
 import { GlassSurface, notifyBackdropMirrorsDirty } from '@pavlonekrasov/liquid-glass-web';
 import { getPortalTarget, useLiquidStage } from '../hooks/useLiquidStage';
+import { resolveGlassStageProps, useGlassPrefs } from '../utils/glassPrefs';
 
 // Ref-counted scroll lock across all open LiquidMenus so underlying content
 // never scrolls while a menu is open.
@@ -482,11 +483,26 @@ function LiquidMenu({
     setActiveHighlight(null, true);
   };
 
+  const { intensity } = useGlassPrefs();
+  const stageProps = useMemo(
+    () => resolveGlassStageProps(intensity, isDark),
+    [intensity, isDark],
+  );
+
   const surfaceOptics = useMemo(
     () =>
       isDark
-        ? { tintColor: '#0c111d', bodyOpacity: 0.68 }
-        : { tintColor: '#f8fafc', bodyOpacity: 0.72 },
+        ? { tintColor: '#0c111d', bodyOpacity: 0.56, foreground: 'light' }
+        : { tintColor: '#f8fafc', bodyOpacity: 0.62, foreground: 'dark' },
+    [isDark],
+  );
+
+  const pillOptics = useMemo(
+    () => ({
+      tintColor: isDark ? '#00f0ff' : '#0891b2',
+      bodyOpacity: isDark ? 0.14 : 0.12,
+      foreground: isDark ? 'light' : 'dark',
+    }),
     [isDark],
   );
 
@@ -550,8 +566,11 @@ function LiquidMenu({
             >
               <GlassSurface
                 radius={20}
-                frost={12}
-                refraction={0.78}
+                variant={stageProps.variant}
+                refraction={Math.max(1.0, stageProps.refraction)}
+                dispersion={Math.max(0.75, stageProps.dispersion)}
+                frost={Math.min(stageProps.frost, 2.2)}
+                engine={stageProps.engine}
                 applyScrim
                 interactive={false}
                 optics={surfaceOptics}
@@ -566,7 +585,20 @@ function LiquidMenu({
                   className="lg-menu-list"
                   style={{ maxHeight: `${maxHeight}px` }}
                 >
-                  <div ref={pillRef} aria-hidden="true" className="lg-menu-pill" style={{ opacity: 0 }} />
+                  <div ref={pillRef} aria-hidden="true" className="lg-menu-pill-wrap" style={{ opacity: 0 }}>
+                    <GlassSurface
+                      radius={13}
+                      variant="clear"
+                      refraction={Math.max(1.2, stageProps.refraction)}
+                      dispersion={Math.max(0.9, stageProps.dispersion)}
+                      frost={0.6}
+                      engine={stageProps.engine}
+                      interactive={false}
+                      applyScrim={false}
+                      optics={pillOptics}
+                      className="lg-menu-pill-glass"
+                    />
+                  </div>
 
                   {items.map((item, idx) => {
                     if (item.disabled) {
