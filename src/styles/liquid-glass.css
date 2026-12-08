@@ -184,34 +184,43 @@ html[data-glass="on"] .bento-header--glass .bento-header-right {
   text-overflow: ellipsis;
 }
 .lg-segmented-tabbar {
+  display: flex !important;
   width: 100% !important;
   max-width: 100%;
   box-sizing: border-box;
 }
+.lg-segmented-tabbar > .lgw-tabbar {
+  width: 100% !important;
+  flex: 1 1 auto !important;
+  box-sizing: border-box;
+}
 .lg-segmented-tabbar .lgw-tabbar__track {
-  width: 100%;
+  width: 100% !important;
+}
+.lg-segmented-tabbar .lgw-loupe__ghost-bar {
+  width: 100% !important;
 }
 .lg-segmented-tabbar .lgw-tab {
-  flex: 1 1 0;
+  flex: 1 1 0 !important;
   width: auto !important;
   min-width: 0 !important;
   min-height: 40px !important;
   padding: 4px 10px !important;
   flex-direction: row !important;
   gap: 6px !important;
+  color: var(--text-secondary) !important;
 }
 .lg-segmented-tabbar--compact .lgw-tab {
-  min-height: 34px !important;
-  padding: 3px 8px !important;
+  min-height: 36px !important;
+  padding: 4px 8px !important;
 }
 .lg-segmented-tabbar .lgw-tab__label {
-  font-size: 0.82rem !important;
+  font-size: 0.84rem !important;
   font-weight: 600 !important;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .lg-segmented-tabbar--compact .lgw-tab__label {
-  font-size: 0.76rem !important;
+  font-size: 0.78rem !important;
 }
 .lg-segmented-tabbar .lgw-tab.is-active {
   color: var(--accent-cyan, #00f0ff) !important;
@@ -220,8 +229,17 @@ html[data-glass="on"] .bento-header--glass .bento-header-right {
   color: #0e7490 !important;
 }
 .ios-inline-seg-liquid {
+  display: inline-flex !important;
   width: auto !important;
-  min-width: 170px;
+  min-width: 185px;
+}
+.ios-inline-seg-liquid > .lgw-tabbar {
+  width: auto !important;
+}
+.ios-inline-seg-liquid .lgw-tab {
+  flex: 0 0 auto !important;
+  min-width: max-content !important;
+  padding: 4px 12px !important;
 }
 .user-settings-tabs-liquid {
   margin: 0 16px 12px;
