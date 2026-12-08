@@ -1,1 +1,0 @@
-import{j as o}from"./pdf-vendor-i3crsFhZ.js";import"./router-HKXEl7IB.js";import{M as t}from"./index-BIvqyfXA.js";function e({onClose:e,title:s,children:n,contentClassName:r="",closeOnOverlay:l=!1,showCloseButton:a=!0,maxWidth:c,compact:i}){return o.jsx(t,{onClose:e,title:s,contentClassName:r,closeOnOverlay:l,showCloseButton:a,maxWidth:c,compact:i,children:n})}export{e as G};
