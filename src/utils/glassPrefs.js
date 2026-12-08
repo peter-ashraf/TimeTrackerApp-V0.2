@@ -57,6 +57,7 @@ export function resolveGlassStageProps(intensity, isDark) {
       refraction: 0.55,
       dispersion: 0.3,
       frost: 6,
+      adaptiveContrast: false,
       engine: 'frost',
       optics,
     };
@@ -68,6 +69,7 @@ export function resolveGlassStageProps(intensity, isDark) {
       refraction: 1.3,
       dispersion: 1.0,
       frost: 0.6,
+      adaptiveContrast: false,
       engine: 'auto',
       optics,
     };
@@ -78,6 +80,7 @@ export function resolveGlassStageProps(intensity, isDark) {
     refraction: 1.08,
     dispersion: 0.78,
     frost: 1.6,
+    adaptiveContrast: false,
     engine: 'auto',
     optics,
   };

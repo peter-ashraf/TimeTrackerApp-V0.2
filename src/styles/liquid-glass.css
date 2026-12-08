@@ -183,6 +183,11 @@ html[data-glass="on"] .bento-header--glass .bento-header-right {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.lg-segmented-host {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
 .lg-segmented-tabbar {
   display: flex !important;
   width: 100% !important;
@@ -197,8 +202,34 @@ html[data-glass="on"] .bento-header--glass .bento-header-right {
 .lg-segmented-tabbar .lgw-tabbar__track {
   width: 100% !important;
 }
-.lg-segmented-tabbar .lgw-loupe__ghost-bar {
-  width: 100% !important;
+.lg-segmented-tabbar .lgw-loupe {
+  width: var(--seg-loupe-w, 120px) !important;
+  height: var(--seg-loupe-h, 48px) !important;
+  margin-left: var(--seg-loupe-ml, -60px) !important;
+  margin-top: var(--seg-loupe-mt, -24px) !important;
+}
+.lg-segmented-tabbar .lgw-tabbar__thumb {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.17) 0%,
+    rgba(0, 240, 255, 0.13) 100%
+  ) !important;
+  border: 1px solid rgba(0, 240, 255, 0.36) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    inset 0 -1px 0 rgba(0, 240, 255, 0.12),
+    0 4px 14px rgba(0, 240, 255, 0.14) !important;
+}
+:root[data-theme="light"] .lg-segmented-tabbar .lgw-tabbar__thumb {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.94) 0%,
+    rgba(6, 182, 212, 0.16) 100%
+  ) !important;
+  border: 1px solid rgba(8, 145, 178, 0.32) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 4px 12px rgba(8, 145, 178, 0.14) !important;
 }
 .lg-segmented-tabbar .lgw-tab {
   flex: 1 1 0 !important;
@@ -228,15 +259,15 @@ html[data-glass="on"] .bento-header--glass .bento-header-right {
 :root[data-theme="light"] .lg-segmented-tabbar .lgw-tab.is-active {
   color: #0e7490 !important;
 }
-.ios-inline-seg-liquid {
+.lg-segmented-host.ios-inline-seg-liquid {
   display: inline-flex !important;
   width: auto !important;
-  min-width: 185px;
+  min-width: 190px;
 }
-.ios-inline-seg-liquid > .lgw-tabbar {
+.lg-segmented-host.ios-inline-seg-liquid .lg-segmented-tabbar > .lgw-tabbar {
   width: auto !important;
 }
-.ios-inline-seg-liquid .lgw-tab {
+.lg-segmented-host.ios-inline-seg-liquid .lgw-tab {
   flex: 0 0 auto !important;
   min-width: max-content !important;
   padding: 4px 12px !important;
