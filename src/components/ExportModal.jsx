@@ -6,6 +6,7 @@ import ModalShell from './ModalShell';
 import { useSupabaseAuth } from '../context/SupabaseAuthContext';
 import { getDisplayName } from '../utils/displayName';
 import CustomSelect from './CustomSelect';
+import LiquidSegmented from './LiquidSegmented';
 
 import * as XLSX from 'xlsx';
 import {
@@ -1105,38 +1106,21 @@ function ExportModal({ onClose }) {
       {/* Export Mode Selection */}
       <div className="form-group">
         <label className="form-label">Export Mode</label>
-        <div className="export-mode-tabs">
-          <button
-            className={`export-mode-tab ${exportMode === 'periods' ? 'active' : ''}`}
-            onClick={() => {
-              hapticFeedback.buttonClick();
-              setExportMode('periods');
-            }}
-          >
-            <i className="fa-solid fa-table" aria-hidden="true"></i>
-            <span>Export Data</span>
-          </button>
-          <button
-            className={`export-mode-tab ${exportMode === 'template' ? 'active' : ''}`}
-            onClick={() => {
-              hapticFeedback.buttonClick();
-              setExportMode('template');
-            }}
-          >
-            <i className="fa-regular fa-clipboard" aria-hidden="true"></i>
-            <span>Template</span>
-          </button>
-          <button
-            className={`export-mode-tab ${exportMode === 'custom' ? 'active' : ''}`}
-            onClick={() => {
-              hapticFeedback.buttonClick();
-              setExportMode('custom');
-            }}
-          >
-            <i className="fa-regular fa-calendar-days" aria-hidden="true"></i>
-            <span>Custom Range</span>
-          </button>
-        </div>
+        <LiquidSegmented
+          role="tablist"
+          ariaLabel="Export mode"
+          compact
+          value={exportMode}
+          onChange={(next) => {
+            hapticFeedback.buttonClick();
+            setExportMode(next);
+          }}
+          options={[
+            { value: 'periods', label: 'Export Data', icon: <i className="fa-solid fa-table" aria-hidden="true" /> },
+            { value: 'template', label: 'Template', icon: <i className="fa-regular fa-clipboard" aria-hidden="true" /> },
+            { value: 'custom', label: 'Custom Range', icon: <i className="fa-regular fa-calendar-days" aria-hidden="true" /> },
+          ]}
+        />
       </div>
 
       {/* Export Format Selection */}

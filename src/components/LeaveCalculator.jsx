@@ -738,21 +738,20 @@ const LeaveCalculator = ({ selectedDate, onClose }) => {
                 </div>
               )}
 
-              <div className="ios-break-presets">
-                {[0, 15, 30, 45, 60].map((mins) => (
-                  <button
-                    key={mins}
-                    type="button"
-                    className={`ios-break-preset-btn ${userBreakMinutes === mins ? 'active' : ''}`}
-                    onClick={() => {
-                      setIsBreakFromEntry(false);
-                      setUserBreakMinutes(mins);
-                    }}
-                  >
-                    {mins}m
-                  </button>
-                ))}
-              </div>
+              <LiquidSegmented
+                compact
+                ariaLabel="Break duration presets"
+                value={String(userBreakMinutes)}
+                onChange={(next) => {
+                  hapticFeedback.buttonClick();
+                  setIsBreakFromEntry(false);
+                  setUserBreakMinutes(Number(next));
+                }}
+                options={[0, 15, 30, 45, 60].map((mins) => ({
+                  value: String(mins),
+                  label: `${mins}m`,
+                }))}
+              />
 
               <div className="ios-break-fields">
                 <label className="ios-break-field">
