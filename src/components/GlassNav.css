@@ -7,6 +7,9 @@
   --glass-nav-alpha: 0.16;
   --glass-card-alpha: 0.56;
   --glass-card-blur: 22px;
+  --glass-header-alpha: 0.62;
+  --glass-header-light-alpha: 0.72;
+  --glass-header-blur: 28px;
 }
 :root[data-glass-intensity="low"] {
   --glass-sheet-alpha: 0.62;
@@ -14,6 +17,9 @@
   --glass-nav-alpha: 0.4;
   --glass-card-alpha: 0.78;
   --glass-card-blur: 12px;
+  --glass-header-alpha: 0.78;
+  --glass-header-light-alpha: 0.86;
+  --glass-header-blur: 18px;
 }
 :root[data-glass-intensity="high"] {
   --glass-sheet-alpha: 0.18;
@@ -21,6 +27,9 @@
   --glass-nav-alpha: 0.07;
   --glass-card-alpha: 0.36;
   --glass-card-blur: 32px;
+  --glass-header-alpha: 0.46;
+  --glass-header-light-alpha: 0.58;
+  --glass-header-blur: 38px;
 }
 
 /* Glisse accent (for Sheet controls) */

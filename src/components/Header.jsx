@@ -152,6 +152,7 @@ function Header({ currentView, setCurrentView, isHeaderCollapsed, onRefresh, onS
   return (
     <>
       <header className={`bento-header ${isHeaderCollapsed ? "collapsed" : ""} ${glassEnabled ? "bento-header--glass" : ""}`}>
+        {glassEnabled && <div className="bento-header-glass-backdrop" aria-hidden="true" />}
         <div className="bento-header-left">
           <div className="bento-logo">
             <i className="fa-regular fa-clock"></i>

@@ -29,7 +29,7 @@ import ConflictResolutionModal from "./components/ConflictResolutionModal";
 
 import AppUpdatePrompt from "./components/AppUpdatePrompt";
 import BottomNav from "./components/BottomNav";
-import { GlassOrb, GlassScrollEdge, GlassStage } from "@pavlonekrasov/liquid-glass-web";
+import { GlassOrb, GlassStage } from "@pavlonekrasov/liquid-glass-web";
 import { useGlassPrefs } from "./utils/glassPrefs";
 import { LGW_CHROME_PORTAL_ID, LiquidGlassStage } from "./hooks/useLiquidStage";
 
@@ -914,12 +914,6 @@ function App() {
                 <LiquidGlassStage activeTheme={activeTheme || "dark"} currentView={currentView}>
                   {appScene}
                   <GlassStage.Chrome>
-                    <GlassScrollEdge
-                      position="top"
-                      height={76}
-                      tintColor={isDarkTheme ? "#050507" : "#f8fafc"}
-                      style={{ zIndex: 990 }}
-                    />
                     <Header
                       currentView={currentView}
                       setCurrentView={setCurrentView}
