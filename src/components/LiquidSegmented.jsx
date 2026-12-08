@@ -29,6 +29,16 @@ function LiquidSegmented({
     [intensity, isDark],
   );
 
+  const segmentedOptics = useMemo(
+    () => ({
+      ...stageProps.optics,
+      loupeBezel: compact ? 9 : 11,
+      loupeThickness: compact ? 9 : 10,
+      loupeStrength: 0.42,
+    }),
+    [stageProps.optics, compact],
+  );
+
   const tabItems = useMemo(
     () =>
       options.map((opt) => ({
@@ -135,6 +145,7 @@ function LiquidSegmented({
         activePill="refracting-loupe"
         aria-label={ariaLabel}
         {...stageProps}
+        optics={segmentedOptics}
         className={[
           'lg-segmented-tabbar',
           compact ? 'lg-segmented-tabbar--compact' : '',
