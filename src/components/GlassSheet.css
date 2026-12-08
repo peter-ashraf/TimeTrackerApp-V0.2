@@ -71,6 +71,10 @@ html body .glass-sheet--compact .bento-modal-overlay.glass-sheet-legacy .modal-c
   display: flex;
   flex-direction: column;
 }
+.glass-sheet--untitled .spoke-header,
+.glass-sheet--untitled .modal-header {
+  touch-action: none;
+}
 
 /* Liquid Glass translucency and blur scaled by intensity tokens (GlassNav.css). */
 .glass-sheet {

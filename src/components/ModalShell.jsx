@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, createContext, useContext } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, createContext, useContext } from 'react';
 import { createPortal } from 'react-dom';
 import { Sheet } from 'glisse';
 import { useGlassPrefs } from '../utils/glassPrefs';
@@ -30,6 +30,8 @@ function isCompactModal(compact, contentClassName) {
   return COMPACT_CONTENT_CLASSES.some((cls) => contentClassName.includes(cls));
 }
 
+const SHEET_HEADER_SELECTORS = '.modal-header, .spoke-header, .conflict-header, .confirm-header, .glass-sheet-done--floating';
+
 function ModalShellGlass({
   onClose,
   children,
@@ -44,10 +46,34 @@ function ModalShellGlass({
   const [open, setOpen] = useState(true);
   const closingRef = useRef(false);
   const timerRef = useRef(null);
+  const contentRef = useRef(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
   useEffect(() => () => clearTimeout(timerRef.current), []);
+
+  const hasTitle = Boolean(title);
+
+  // Restrict Glisse's drag-to-close gesture strictly to the top bar
+  // (drag pill + Glisse title bar, or modal/spoke header). Everything below
+  // gets data-lg-no-drag so inner sliders, switches, segmented controls, and
+  // body content never accidentally drag the sheet.
+  useLayoutEffect(() => {
+    if (hasTitle || !contentRef.current) return;
+    const markNonHeaders = (container) => {
+      for (const child of container.children) {
+        if (child.matches(SHEET_HEADER_SELECTORS)) {
+          child.removeAttribute('data-lg-no-drag');
+        } else if (child.classList.contains('conflict-modal-content')) {
+          child.removeAttribute('data-lg-no-drag');
+          markNonHeaders(child);
+        } else {
+          child.setAttribute('data-lg-no-drag', '');
+        }
+      }
+    };
+    markNonHeaders(contentRef.current);
+  }, [hasTitle, children]);
 
   const handleClose = useCallback(() => {
     if (closingRef.current) return;
@@ -59,7 +85,6 @@ function ModalShellGlass({
   }, []);
 
   const isCompact = isCompactModal(compact, contentClassName);
-  const hasTitle = Boolean(title);
   const showHeaderAction = hasTitle && showCloseButton && Boolean(onClose);
   const showFloatingDone = !hasTitle && showCloseButton && Boolean(onClose);
 
@@ -89,8 +114,9 @@ function ModalShellGlass({
         <div
           id="bento-modal-overlay-id"
           className={['bento-modal-overlay', 'glass-sheet-legacy', overlayClassName].filter(Boolean).join(' ')}
+          data-lg-no-drag={hasTitle ? '' : undefined}
         >
-          <div className={['modal-content', 'glass-sheet-content', contentClassName].filter(Boolean).join(' ')}>
+          <div ref={contentRef} className={['modal-content', 'glass-sheet-content', contentClassName].filter(Boolean).join(' ')}>
             {showFloatingDone && (
               <button
                 type="button"
