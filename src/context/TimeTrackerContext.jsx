@@ -33,6 +33,8 @@ import { hasWorkedTimes, isWorkedDay } from "../utils/entryType";
 import {
   calculateHoursWorkedFromIntervals,
   calculateHoursSpentOutsideFromIntervals,
+  calculateEntryMetrics,
+  calculateOvertimeDetailsForEntries,
   extractBreaksFromIntervals,
   applyBreakToIntervals,
 } from "../hooks/useCalculations";
@@ -136,6 +138,12 @@ export const TimeTrackerProvider = ({ children }) => {
   const breakStartTime =
     normalizeTime(userPreferencesContext?.employee?.breakStartTime) || "13:00";
 
+  const parsedDailyHours = Number(userPreferencesContext?.employee?.dailyHours);
+  const dailyHours =
+    Number.isFinite(parsedDailyHours) && parsedDailyHours > 0
+      ? parsedDailyHours
+      : 9;
+
   const calculateHoursWorked = useCallback(
     (intervals, date) => calculateHoursWorkedFromIntervals(intervals, breakStartTime),
     [breakStartTime],
@@ -158,7 +166,8 @@ export const TimeTrackerProvider = ({ children }) => {
         };
       }
 
-      const hoursWorked = calculateHoursWorked(entry.intervals, entry.date);
+      const { hoursWorked, extraHours, extraHoursWithFactor, hoursSpentOutside } =
+        calculateEntryMetrics(entry, { breakStartTime, dailyHours });
 
       // Safety net: warn if hours_worked is 0 on non-empty intervals
       if (hoursWorked === 0 && entry.intervals?.length > 0) {
@@ -177,50 +186,6 @@ export const TimeTrackerProvider = ({ children }) => {
         }
       }
 
-      const dayOfWeek = new Date(entry.date).getDay();
-      const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
-      const isSpecialDay =
-        entry.type === "Holiday" || entry.type === "Vacation";
-      const useDoubleFactor = isWeekend || isSpecialDay;
-
-      const isHalfDaySpecial =
-        entry.duration === 0.5 &&
-        (entry.type === "Vacation" ||
-          entry.type === "Sick Leave" ||
-          (entry.type === "To Be Added" && !hasWorkedTimes(entry)));
-
-      const isFullDaySpecial =
-        entry.duration === 1 &&
-        (entry.type === "Vacation" ||
-          entry.type === "Sick Leave" ||
-          (entry.type === "To Be Added" && !hasWorkedTimes(entry)));
-
-      let extraHours = 0;
-      let extraHoursWithFactor = 0;
-
-      if (isFullDaySpecial) {
-        extraHours = 0;
-        extraHoursWithFactor = 0;
-      } else if (isHalfDaySpecial) {
-        const halfDayBaseline = 4.5;
-        extraHours = hoursWorked - halfDayBaseline;
-        extraHoursWithFactor = extraHours > 0 ? extraHours * 1.5 : extraHours;
-      } else if (entry.doubleHours) {
-        extraHours = hoursWorked;
-        extraHoursWithFactor = hoursWorked * 2;
-      } else if (useDoubleFactor && !isWorkedDay(entry)) {
-        extraHours = hoursWorked;
-        extraHoursWithFactor = hoursWorked * 2;
-      } else {
-        const standardHours = isWeekend ? 0 : 9;
-        extraHours = hoursWorked - standardHours;
-        const factor = useDoubleFactor ? 2 : 1.5;
-        extraHoursWithFactor =
-          extraHours > 0 ? extraHours * factor : extraHours;
-      }
-
-      const hoursSpentOutside = calculateHoursSpentOutside(entry.intervals);
-
       return {
         ...entry,
         hoursWorked,
@@ -229,7 +194,7 @@ export const TimeTrackerProvider = ({ children }) => {
         hoursSpentOutside,
       };
     },
-    [calculateHoursWorked, calculateHoursSpentOutside],
+    [breakStartTime, dailyHours],
   );
 
   const checkIn = useCallback(async () => {
@@ -368,83 +333,15 @@ export const TimeTrackerProvider = ({ children }) => {
   ]);
 
   const calculateOvertimeDetails = useCallback(
-    (entries, periodStart, periodEnd) => {
-      const periodEntries = entries.filter(
-        (e) => e.date >= periodStart && e.date <= periodEnd,
-      );
-
-      let totalHoursWorked = 0;
-      let totalExtraHours = 0;
-      let totalExtraHoursWithFactor = 0;
-
-      periodEntries.forEach((entry) => {
-        if (!entry.intervals || entry.intervals.length === 0) {
-          return;
-        }
-
-        const allComplete = entry.intervals.every(
-          (interval) => interval.in && interval.out,
-        );
-        if (!allComplete) {
-          return;
-        }
-
-        let actualHours, extraHours, extraHoursWithFactor;
-
-        // Always recalculate from intervals to avoid stale pre-computed values
-        actualHours = calculateHoursWorked(entry.intervals, entry.date);
-
-        const dayOfWeek = new Date(entry.date).getDay();
-        const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
-        const isSpecialDay =
-          entry.type === "Holiday" || entry.type === "Vacation";
-        const useDoubleFactor = isWeekend || isSpecialDay;
-
-        const isHalfDaySpecial =
-          entry.duration === 0.5 &&
-          (entry.type === "Vacation" ||
-            entry.type === "Sick Leave" ||
-            (entry.type === "To Be Added" && !hasWorkedTimes(entry)));
-
-        const isFullDaySpecial =
-          entry.duration === 1 &&
-          (entry.type === "Vacation" ||
-            entry.type === "Sick Leave" ||
-            (entry.type === "To Be Added" && !hasWorkedTimes(entry)));
-
-        if (isFullDaySpecial) {
-          extraHours = 0;
-          extraHoursWithFactor = 0;
-        } else if (isHalfDaySpecial) {
-          const halfDayBaseline = 4.5;
-          extraHours = actualHours - halfDayBaseline;
-          extraHoursWithFactor = extraHours > 0 ? extraHours * 1.5 : extraHours;
-        } else if (entry.doubleHours) {
-          extraHours = actualHours;
-          extraHoursWithFactor = actualHours * 2;
-        } else if (useDoubleFactor && !isWorkedDay(entry)) {
-          extraHours = actualHours;
-          extraHoursWithFactor = actualHours * 2;
-        } else {
-          const standardHours = isWeekend ? 0 : 9;
-          extraHours = actualHours - standardHours;
-          const factor = useDoubleFactor ? 2 : 1.5;
-          extraHoursWithFactor =
-            extraHours > 0 ? extraHours * factor : extraHours;
-        }
-
-        totalHoursWorked += actualHours;
-        totalExtraHours += extraHours;
-        totalExtraHoursWithFactor += extraHoursWithFactor;
-      });
-
-      return {
-        totalHoursWorked,
-        totalExtraHours,
-        totalExtraHoursWithFactor,
-      };
-    },
-    [calculateHoursWorked],
+    (entries, periodStart, periodEnd) =>
+      calculateOvertimeDetailsForEntries(
+        entries,
+        periodStart,
+        periodEnd,
+        breakStartTime,
+        dailyHours,
+      ),
+    [breakStartTime, dailyHours],
   );
 
   useEffect(() => {
@@ -533,51 +430,12 @@ export const TimeTrackerProvider = ({ children }) => {
             return entry;
           }
 
-          const hoursWorked = calculateHoursWorked(entry.intervals, entry.date);
-          const dayOfWeek = new Date(entry.date).getDay();
-          const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
-          const isSpecialDay =
-            entry.type === "Holiday" || entry.type === "Vacation";
-          const useDoubleFactor = isWeekend || isSpecialDay;
-
-          const isHalfDaySpecial =
-            entry.duration === 0.5 &&
-            (entry.type === "Vacation" ||
-              entry.type === "Sick Leave" ||
-              (entry.type === "To Be Added" && !hasWorkedTimes(entry)));
-
-          const isFullDaySpecial =
-            entry.duration === 1 &&
-            (entry.type === "Vacation" ||
-              entry.type === "Sick Leave" ||
-              (entry.type === "To Be Added" && !hasWorkedTimes(entry)));
-
-          let extraHours = 0;
-          let extraHoursWithFactor = 0;
-
-          if (isFullDaySpecial) {
-            extraHours = 0;
-            extraHoursWithFactor = 0;
-          } else if (isHalfDaySpecial) {
-            const halfDayBaseline = 4.5;
-            extraHours = hoursWorked - halfDayBaseline;
-            extraHoursWithFactor =
-              extraHours > 0 ? extraHours * 1.5 : extraHours;
-          } else if (entry.doubleHours) {
-            extraHours = hoursWorked;
-            extraHoursWithFactor = hoursWorked * 2;
-          } else if (useDoubleFactor && !isWorkedDay(entry)) {
-            extraHours = hoursWorked;
-            extraHoursWithFactor = hoursWorked * 2;
-          } else {
-            const standardHours = isWeekend ? 0 : 9;
-            extraHours = hoursWorked - standardHours;
-            const factor = useDoubleFactor ? 2 : 1.5;
-            extraHoursWithFactor =
-              extraHours > 0 ? extraHours * factor : extraHours;
-          }
-
-          const hoursSpentOutside = calculateHoursSpentOutside(entry.intervals);
+          const {
+            hoursWorked,
+            extraHours,
+            extraHoursWithFactor,
+            hoursSpentOutside,
+          } = calculateEntryMetrics(entry, { breakStartTime, dailyHours });
 
           return {
             ...entry,
@@ -606,8 +464,8 @@ export const TimeTrackerProvider = ({ children }) => {
     timeEntryContext.entries,
     currentUser,
     isContextReady,
-    calculateHoursWorked,
-    calculateHoursSpentOutside,
+    breakStartTime,
+    dailyHours,
     timeEntryContext,
   ]);
 
@@ -616,10 +474,15 @@ export const TimeTrackerProvider = ({ children }) => {
   // fallback and the HR compare read, so nothing keeps the old values.
   // Local only: time-entry sync compares intervals, not these fields, and
   // each entry's cloud row is refreshed the next time it is saved.
-  const lastBreakStartRef = useRef(breakStartTime);
+  const lastMetricsConfigRef = useRef({ breakStartTime, dailyHours });
   useEffect(() => {
-    if (lastBreakStartRef.current === breakStartTime) return;
-    lastBreakStartRef.current = breakStartTime;
+    if (
+      lastMetricsConfigRef.current.breakStartTime === breakStartTime &&
+      lastMetricsConfigRef.current.dailyHours === dailyHours
+    ) {
+      return;
+    }
+    lastMetricsConfigRef.current = { breakStartTime, dailyHours };
     if (!timeEntryContext.entries?.length) return;
     const close = (a, b) => Math.abs((Number(a) || 0) - (Number(b) || 0)) < 1e-9;
     // Functional update so a concurrent load/sync is never overwritten.
@@ -644,9 +507,9 @@ export const TimeTrackerProvider = ({ children }) => {
       });
       return changed ? next : current;
     });
-    // Only a break-time change should trigger this.
+    // Only a break-time or daily-hours change should trigger this.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [breakStartTime]);
+  }, [breakStartTime, dailyHours]);
 
   useEffect(() => {
     if (isAuthenticated && currentUser) {
@@ -714,8 +577,13 @@ export const TimeTrackerProvider = ({ children }) => {
           lastModified: new Date().toISOString(),
         };
 
-        // Recalculate computed fields if intervals were updated
-        const entryToSave = updates.intervals
+        // Recalculate computed fields if intervals, type, duration, or doubleHours were updated
+        const shouldRecalculate =
+          updates.intervals !== undefined ||
+          updates.type !== undefined ||
+          updates.duration !== undefined ||
+          updates.doubleHours !== undefined;
+        const entryToSave = shouldRecalculate
           ? recalculateEntryFields(updatedEntry)
           : updatedEntry;
 
@@ -1089,6 +957,7 @@ export const TimeTrackerProvider = ({ children }) => {
       showToast,
       dismissToast,
       breakStartTime,
+      dailyHours,
       confirmModal,
       setConfirmModal,
       alertModal,
@@ -1125,6 +994,7 @@ export const TimeTrackerProvider = ({ children }) => {
       showToast,
       dismissToast,
       breakStartTime,
+      dailyHours,
       confirmModal,
       alertModal,
       showBackupReminder,

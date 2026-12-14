@@ -1,4 +1,4 @@
-import { isWorkedDay } from './entryType';
+import { isWorkedDay, normalizeDuration } from './entryType';
 import { extractBreaksFromIntervals } from '../hooks/useCalculations';
 // Enhanced Excel export with formatting
 export const exportToExcel = async (data, options = {}) => {
@@ -350,15 +350,19 @@ export const formatEntriesForExport = (entries, detailedView = true) => {
     const breakOutTimes = breakIntervals.map(b => b.in || '-').join(', ') || '-';
     const breakInTimes = breakIntervals.map(b => b.out || '-').join(', ') || '-';
 
+    const typeLabel = normalizeDuration(entry.duration) === 0.5 && entry.type !== 'Regular'
+      ? `${entry.type} (0.5d)`
+      : entry.type;
+
     if (detailedView) {
       return [
         new Date(entry.date).toLocaleDateString(),
         firstIn,
         lastOut,
-        isWorkedDay(entry) ? `${hoursWorked.toFixed(2)}h` : entry.type,
+        isWorkedDay(entry) ? `${hoursWorked.toFixed(2)}h` : typeLabel,
         isWorkedDay(entry) ? `${extraHours.toFixed(2)}h` : '-',
         isWorkedDay(entry) ? `${extraHoursWithFactor.toFixed(2)}h` : '-',
-        entry.type,
+        typeLabel,
         breakOutTimes,
         breakInTimes,
         isWorkedDay(entry) ? `${hoursSpentOutside.toFixed(2)}h` : '-'
@@ -368,8 +372,8 @@ export const formatEntriesForExport = (entries, detailedView = true) => {
         new Date(entry.date).toLocaleDateString(),
         firstIn,
         lastOut,
-        isWorkedDay(entry) ? `${hoursWorked.toFixed(2)}h` : entry.type,
-        entry.type
+        isWorkedDay(entry) ? `${hoursWorked.toFixed(2)}h` : typeLabel,
+        typeLabel
       ];
     }
   });

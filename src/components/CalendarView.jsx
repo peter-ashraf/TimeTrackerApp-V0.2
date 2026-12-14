@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import Calendar from 'react-calendar';
 import 'react-calendar/dist/Calendar.css';
 import './bento-calendar.css';
-import { isWorkedDay, typeColor } from '../utils/entryType';
+import { isHalfDayLeave, isWorkedDay, normalizeDuration, typeColor } from '../utils/entryType';
 import { parseIntervals } from '../utils/timeEntrySyncPlanner';
 import { calculateHoursWorkedFromIntervals } from '../hooks/useCalculations';
 import { useTimeTracker } from '../context/TimeTrackerContext';
@@ -51,18 +51,19 @@ function CalendarView({ entries, onDateClick, onEntryClick }) {
     if (!entry) return null;
 
     const intervals = parseIntervals(entry.intervals).filter(i => i?.in || i?.out);
+    const halfDaySuffix = normalizeDuration(entry.duration) === 0.5 && entry.type !== 'Regular' ? ' (0.5d)' : '';
     if (isWorkedDay(entry) && intervals.length > 0) {
       if (intervals.some(i => i.in && !i.out)) {
-        return 'Tracking…';
+        return isHalfDayLeave(entry) ? `Tracking… (0.5d)` : 'Tracking…';
       }
       if (intervals.every(i => i.in && i.out)) {
         const hours = calculateHoursWorkedFromIntervals(intervals, breakStartTime || '13:00');
-        return `${hours.toFixed(2)}h`;
+        return `${hours.toFixed(2)}h${halfDaySuffix}`;
       }
-      return entry.hoursWorked ? `${parseFloat(entry.hoursWorked).toFixed(2)}h` : '0.00h';
+      return entry.hoursWorked ? `${parseFloat(entry.hoursWorked).toFixed(2)}h${halfDaySuffix}` : `0.00h${halfDaySuffix}`;
     }
 
-    return entry.type;
+    return `${entry.type}${halfDaySuffix}`;
   };
 
   // Custom tile content to show entry indicators

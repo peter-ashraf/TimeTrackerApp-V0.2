@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
+  calculateEntryMetrics,
   calculateHoursSpentOutsideFromIntervals,
   calculateHoursWorkedFromIntervals,
   calculateOvertimeDetailsForEntries,
@@ -181,4 +182,80 @@ test('break start time: HH:MM and HH:MM:SS give the same day total, and a new st
   assert.equal(calculateHoursWorkedFromIntervals(intervals, '13:30:00'), at1330);
   assert.equal(at1300, 8.5); // gap is outside the 13:00-13:30 window: unpaid
   assert.equal(at1330, 9); // gap is inside the 13:30-14:00 window: paid
+});
+
+test('half-day Sick Leave with worked hours uses dailyHours / 2 baseline and 1.5x overtime', () => {
+  // 2026-06-08 is a Monday; 08:30 -> 13:30 = 5.0h; baseline = 9 / 2 = 4.5h -> +0.5h * 1.5 = +0.75h
+  const entry = {
+    date: '2026-06-08',
+    type: 'Sick Leave',
+    duration: 0.5,
+    intervals: [{ in: '08:30:00', out: '13:30:00' }],
+  };
+  const metrics = calculateEntryMetrics(entry, { dailyHours: 9 });
+  assert.equal(metrics.hoursWorked, 5);
+  assert.equal(metrics.extraHours, 0.5);
+  assert.equal(metrics.extraHoursWithFactor, 0.75);
+
+  const periodTotals = calculateOvertimeDetailsForEntries([entry], '2026-06-01', '2026-06-30', '13:00', 9);
+  assert.deepEqual(periodTotals, {
+    totalHoursWorked: 5,
+    totalExtraHours: 0.5,
+    totalExtraHoursWithFactor: 0.75,
+  });
+});
+
+test('half-day Vacation on a weekday uses 1.5x overtime (not 2x)', () => {
+  const entry = {
+    date: '2026-06-08',
+    type: 'Vacation',
+    duration: 0.5,
+    intervals: [{ in: '08:30:00', out: '13:30:00' }],
+  };
+  const metrics = calculateEntryMetrics(entry, { dailyHours: 9 });
+  assert.equal(metrics.hoursWorked, 5);
+  assert.equal(metrics.extraHours, 0.5);
+  assert.equal(metrics.extraHoursWithFactor, 0.75);
+});
+
+test('half-day baseline scales with employee.dailyHours (e.g., 8h part-time -> 4.0h)', () => {
+  const entry = {
+    date: '2026-06-08',
+    type: 'Sick Leave',
+    duration: 0.5,
+    intervals: [{ in: '08:30:00', out: '13:30:00' }],
+  };
+  const metrics = calculateEntryMetrics(entry, { dailyHours: 8 });
+  assert.equal(metrics.hoursWorked, 5);
+  assert.equal(metrics.extraHours, 1);
+  assert.equal(metrics.extraHoursWithFactor, 1.5);
+});
+
+test('under-target half-day leave has negative extraHours without multiplier', () => {
+  const entry = {
+    date: '2026-06-08',
+    type: 'Sick Leave',
+    duration: 0.5,
+    intervals: [{ in: '09:00:00', out: '13:00:00' }],
+  };
+  const metrics = calculateEntryMetrics(entry, { dailyHours: 9 });
+  assert.equal(metrics.hoursWorked, 4);
+  assert.equal(metrics.extraHours, -0.5);
+  assert.equal(metrics.extraHoursWithFactor, -0.5);
+});
+
+test('full-day Sick Leave produces zero extraHours and stringified duration "0.5" is normalized', () => {
+  const fullDay = calculateEntryMetrics(
+    { date: '2026-06-08', type: 'Sick Leave', duration: 1, intervals: [{ in: '08:30:00', out: '13:30:00' }] },
+    { dailyHours: 9 }
+  );
+  assert.equal(fullDay.extraHours, 0);
+  assert.equal(fullDay.extraHoursWithFactor, 0);
+
+  const stringHalf = calculateEntryMetrics(
+    { date: '2026-06-08', type: 'Sick Leave', duration: '0.5', intervals: [{ in: '08:30:00', out: '13:30:00' }] },
+    { dailyHours: 9 }
+  );
+  assert.equal(stringHalf.extraHours, 0.5);
+  assert.equal(stringHalf.extraHoursWithFactor, 0.75);
 });

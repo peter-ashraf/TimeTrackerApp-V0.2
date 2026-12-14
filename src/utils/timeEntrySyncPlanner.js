@@ -71,8 +71,8 @@ export const timeEntriesAreDifferent = (localEntry, remoteEntry) => {
   const localNotes = (localEntry?.notes || "").trim();
   const remoteNotes = (remoteEntry?.notes || "").trim();
 
-  const localDuration = localEntry?.duration || 1;
-  const remoteDuration = remoteEntry?.duration || 1;
+  const localDuration = Number(localEntry?.duration) || 1;
+  const remoteDuration = Number(remoteEntry?.duration) || 1;
 
   const localDouble = !!(localEntry?.doubleHours || localEntry?.double_hours);
   const remoteDouble = !!(remoteEntry?.doubleHours || remoteEntry?.double_hours);
@@ -93,8 +93,8 @@ export const isRemoteProgressionOfLocal = (localEntry, remoteEntry) => {
   const remoteType = remoteEntry?.type || "Regular";
   const localNotes = (localEntry?.notes || "").trim();
   const remoteNotes = (remoteEntry?.notes || "").trim();
-  const localDuration = localEntry?.duration || 1;
-  const remoteDuration = remoteEntry?.duration || 1;
+  const localDuration = Number(localEntry?.duration) || 1;
+  const remoteDuration = Number(remoteEntry?.duration) || 1;
   const localDouble = !!(localEntry?.doubleHours || localEntry?.double_hours);
   const remoteDouble = !!(remoteEntry?.doubleHours || remoteEntry?.double_hours);
 
@@ -154,6 +154,7 @@ export const normalizeRemoteEntry = (remoteEntry) => {
   if (
     Array.isArray(remoteEntry.intervals) &&
     !openInterval &&
+    typeof remoteEntry.duration !== 'string' &&
     remoteEntry.hours_worked === undefined &&
     remoteEntry.extra_hours === undefined &&
     remoteEntry.extra_hours_with_factor === undefined &&
@@ -167,6 +168,13 @@ export const normalizeRemoteEntry = (remoteEntry) => {
     ...remoteEntry,
     intervals: parsedIntervals,
   };
+
+  if (typeof remoteEntry.duration === 'string' && remoteEntry.duration !== '') {
+    const parsedDuration = parseFloat(remoteEntry.duration);
+    if (Number.isFinite(parsedDuration)) {
+      result.duration = parsedDuration;
+    }
+  }
 
   if (openInterval) {
     result.hoursWorked = 0;

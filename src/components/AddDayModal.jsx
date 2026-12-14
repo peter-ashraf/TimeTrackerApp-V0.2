@@ -38,15 +38,20 @@ function AddDayModal({ onClose }) {
     return Array.isArray(entry.intervals) && entry.intervals.some(i => i?.in || i?.out);
   };
 
-  // "To Be Added" marks a holiday that was worked anyway, so a plain working day with
-  // check-in/out times can still take it; the times are kept and count as normal hours.
+  // "To Be Added" marks a holiday that was worked anyway, and half-day leave
+  // ("Vacation Half Day" / "Sick Leave Half Day") can be added on top of a
+  // worked regular day; existing check-in/out times are preserved.
   const isToBeAdded = dayType.startsWith('To Be Added');
-  const canMarkToBeAdded = (entry) => isToBeAdded && (entry.type || 'Regular') === 'Regular' && hasWorkedTimes(entry);
+  const isHalfDaySelection = dayType.includes('Half');
+  const canOverlayOnWorkedDay = (entry) =>
+    (isToBeAdded || isHalfDaySelection) &&
+    (entry.type || 'Regular') === 'Regular' &&
+    hasWorkedTimes(entry);
 
   const existingDates = useMemo(() => {
-    return new Set(entries.filter(e => isLockingEntry(e) && !canMarkToBeAdded(e)).map(entry => entry.date));
+    return new Set(entries.filter(e => isLockingEntry(e) && !canOverlayOnWorkedDay(e)).map(entry => entry.date));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [entries, isToBeAdded]);
+  }, [entries, isToBeAdded, isHalfDaySelection]);
 
   const isWeekendDate = (date) => date.getDay() === 0 || date.getDay() === 6;
 
@@ -126,7 +131,7 @@ function AddDayModal({ onClose }) {
 
     // Check for duplicates again in case entries changed while the modal was open.
     const duplicateDates = targetDates.filter(date =>
-      entries.some(e => e.date === date && isLockingEntry(e) && !canMarkToBeAdded(e))
+      entries.some(e => e.date === date && isLockingEntry(e) && !canOverlayOnWorkedDay(e))
     );
 
     if (duplicateDates.length > 0) {
@@ -134,8 +139,8 @@ function AddDayModal({ onClose }) {
       return;
     }
 
-    // Worked days keep their times and only gain the "To Be Added" tag.
-    const workedDates = targetDates.filter(date => entries.some(e => e.date === date && canMarkToBeAdded(e)));
+    // Worked days keep their times and gain the "To Be Added" or half-day leave tag.
+    const workedDates = targetDates.filter(date => entries.some(e => e.date === date && canOverlayOnWorkedDay(e)));
     const blankDates = targetDates.filter(date => !workedDates.includes(date));
 
     const timestamp = new Date().toISOString();
@@ -201,7 +206,18 @@ function AddDayModal({ onClose }) {
               id="add-day-type-select"
               name="dayType"
               value={dayType}
-              onChange={(e) => setDayType(e.target.value)}
+              onChange={(e) => {
+                const nextDayType = e.target.value;
+                setDayType(nextDayType);
+                const nextAllowsWorked = nextDayType.startsWith('To Be Added') || nextDayType.includes('Half');
+                setSelectedDates((currentDates) =>
+                  currentDates.filter((dateStr) => {
+                    const entry = entries.find((item) => item.date === dateStr);
+                    if (!entry || !isLockingEntry(entry)) return true;
+                    return nextAllowsWorked && (entry.type || 'Regular') === 'Regular' && hasWorkedTimes(entry);
+                  })
+                );
+              }}
               options={[
                 { label: 'Vacation Full Day', value: 'Vacation Full Day' },
                 { label: 'Vacation Half Day', value: 'Vacation Half Day' },

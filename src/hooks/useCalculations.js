@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { isWorkedDay } from '../utils/entryType.js';
+import { hasWorkedTimes, isHalfDayLeave, isWorkedDay, normalizeDuration } from '../utils/entryType.js';
 import { parseIntervals } from '../utils/timeEntrySyncPlanner.js';
 
 export const timeToSeconds = (timeStr) => {
@@ -271,7 +271,75 @@ export function calculateHoursSpentOutsideFromIntervals(rawIntervals, breakStart
   return secondsToHours(totalOutsideSeconds);
 }
 
-export function calculateOvertimeDetailsForEntries(entries, periodStart, periodEnd, breakStartTimeStr = "13:00") {
+export function calculateEntryMetrics(entry, { breakStartTime = '13:00', dailyHours = 9 } = {}) {
+  const intervals = parseIntervals(entry?.intervals);
+  const hoursSpentOutside = calculateHoursSpentOutsideFromIntervals(intervals, breakStartTime);
+
+  if (intervals.length === 0 || intervals.some(interval => !interval?.in || !interval?.out)) {
+    return {
+      hoursWorked: 0,
+      extraHours: 0,
+      extraHoursWithFactor: 0,
+      hoursSpentOutside,
+      isComplete: false,
+    };
+  }
+
+  const hoursWorked = calculateHoursWorkedFromIntervals(intervals, breakStartTime);
+  const parsedDaily = Number(dailyHours);
+  const effectiveDailyHours = Number.isFinite(parsedDaily) && parsedDaily > 0 ? parsedDaily : 9;
+
+  const dayOfWeek = new Date(entry.date).getDay();
+  const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+  const duration = normalizeDuration(entry?.duration);
+
+  const isHalfDaySpecial =
+    isHalfDayLeave(entry) ||
+    (duration === 0.5 && entry?.type === 'To Be Added' && !hasWorkedTimes(entry));
+
+  const isFullDaySpecial =
+    duration === 1 &&
+    (entry?.type === 'Vacation' ||
+      entry?.type === 'Sick Leave' ||
+      (entry?.type === 'To Be Added' && !hasWorkedTimes(entry)));
+
+  const isDoubleSpecialDay = entry?.type === 'Holiday' || entry?.type === 'Vacation';
+  const useDoubleFactor = isWeekend || isDoubleSpecialDay;
+
+  let extraHours = 0;
+  let extraHoursWithFactor = 0;
+
+  if (isFullDaySpecial) {
+    extraHours = 0;
+    extraHoursWithFactor = 0;
+  } else if (isHalfDaySpecial) {
+    const halfDayBaseline = isWeekend ? 0 : effectiveDailyHours / 2;
+    extraHours = hoursWorked - halfDayBaseline;
+    const factor = isWeekend ? 2 : 1.5;
+    extraHoursWithFactor = extraHours > 0 ? parseFloat((extraHours * factor).toFixed(4)) : extraHours;
+  } else if (entry?.doubleHours) {
+    extraHours = hoursWorked;
+    extraHoursWithFactor = parseFloat((hoursWorked * 2).toFixed(4));
+  } else if (useDoubleFactor && !isWorkedDay(entry)) {
+    extraHours = hoursWorked;
+    extraHoursWithFactor = parseFloat((hoursWorked * 2).toFixed(4));
+  } else {
+    const standardHours = isWeekend ? 0 : effectiveDailyHours;
+    extraHours = hoursWorked - standardHours;
+    const factor = useDoubleFactor ? 2 : 1.5;
+    extraHoursWithFactor = extraHours > 0 ? parseFloat((extraHours * factor).toFixed(4)) : extraHours;
+  }
+
+  return {
+    hoursWorked,
+    extraHours,
+    extraHoursWithFactor,
+    hoursSpentOutside,
+    isComplete: true,
+  };
+}
+
+export function calculateOvertimeDetailsForEntries(entries, periodStart, periodEnd, breakStartTimeStr = "13:00", dailyHours = 9) {
   if (!entries || entries.length === 0) {
     return { totalHoursWorked: 0, totalExtraHours: 0, totalExtraHoursWithFactor: 0 };
   }
@@ -285,32 +353,19 @@ export function calculateOvertimeDetailsForEntries(entries, periodStart, periodE
   let totalExtraHoursWithFactor = 0;
 
   periodEntries.forEach(entry => {
-    const intervals = parseIntervals(entry.intervals);
-    if (isWorkedDay(entry) && intervals.length > 0) {
-      const isComplete = intervals.every(interval => interval.in && interval.out);
-      if (!isComplete) return;
+    if (!isWorkedDay(entry)) return;
+    const metrics = calculateEntryMetrics(entry, { breakStartTime: breakStartTimeStr, dailyHours });
+    if (!metrics.isComplete) return;
 
-      const hoursWorked = calculateHoursWorkedFromIntervals(intervals, breakStartTimeStr);
-      totalHoursWorked += hoursWorked;
-
-      const dayOfWeek = new Date(entry.date).getDay();
-      const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
-      const standardHours = isWeekend ? 0 : 9;
-
-      const extraHours = hoursWorked - standardHours;
-      const useDoubleFactor = isWeekend || entry.type === 'Holiday' || entry.type === 'Vacation';
-      const factor = useDoubleFactor ? 2 : 1.5;
-      const extraHoursWithFactor = extraHours > 0 ? parseFloat((extraHours * factor).toFixed(4)) : extraHours;
-
-      totalExtraHours += extraHours;
-      totalExtraHoursWithFactor += extraHoursWithFactor;
-    }
+    totalHoursWorked += metrics.hoursWorked;
+    totalExtraHours += metrics.extraHours;
+    totalExtraHoursWithFactor += metrics.extraHoursWithFactor;
   });
 
   return { totalHoursWorked, totalExtraHours, totalExtraHoursWithFactor };
 }
 
-export function useCalculations(breakStartTimeStr = "13:00") {
+export function useCalculations(breakStartTimeStr = "13:00", dailyHours = 9) {
   // Calculate total work time: first interval is work, rest are breaks
   const calculateHoursWorked = useCallback((intervals, date) => {
     return calculateHoursWorkedFromIntervals(intervals, breakStartTimeStr);
@@ -321,8 +376,8 @@ export function useCalculations(breakStartTimeStr = "13:00") {
   }, [breakStartTimeStr]);
 
   const calculateOvertimeDetails = useCallback((entries, periodStart, periodEnd) => {
-    return calculateOvertimeDetailsForEntries(entries, periodStart, periodEnd, breakStartTimeStr);
-  }, [breakStartTimeStr]);
+    return calculateOvertimeDetailsForEntries(entries, periodStart, periodEnd, breakStartTimeStr, dailyHours);
+  }, [breakStartTimeStr, dailyHours]);
 
   return { calculateHoursWorked, calculateHoursSpentOutside, calculateOvertimeDetails, timeToSeconds, secondsToHours };
 }

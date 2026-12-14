@@ -23,7 +23,7 @@ import hapticFeedback from '../utils/hapticFeedback';
 
 import '../styles/export-modal-enhanced.css';
 import AppSwitch from './AppSwitch';
-import { isWorkedDay } from '../utils/entryType';
+import { isWorkedDay, normalizeDuration } from '../utils/entryType';
 import { extractBreaksFromIntervals } from '../hooks/useCalculations';
 
 
@@ -257,6 +257,10 @@ function ExportModal({ onClose }) {
 
 
 
+      const typeLabel = normalizeDuration(entry.duration) === 0.5 && entry.type !== 'Regular'
+        ? `${entry.type} (0.5d)`
+        : entry.type;
+
       if (detailedView) {
 
         return [
@@ -267,13 +271,13 @@ function ExportModal({ onClose }) {
 
           formatTime(lastOut),
 
-          isWorkedDay(entry) ? `${hoursWorked.toFixed(2)}h` : entry.type,
+          isWorkedDay(entry) ? `${hoursWorked.toFixed(2)}h` : typeLabel,
 
           isWorkedDay(entry) ? `${extraHours.toFixed(2)}h` : '-',
 
           isWorkedDay(entry) ? `${extraHoursWithFactor.toFixed(2)}h` : '-',
 
-          entry.type,
+          typeLabel,
 
           breakOutTimes,
 
@@ -293,9 +297,9 @@ function ExportModal({ onClose }) {
 
           formatTime(lastOut),
 
-          isWorkedDay(entry) ? `${hoursWorked.toFixed(2)}h` : entry.type,
+          isWorkedDay(entry) ? `${hoursWorked.toFixed(2)}h` : typeLabel,
 
-          entry.type
+          typeLabel
 
         ];
 

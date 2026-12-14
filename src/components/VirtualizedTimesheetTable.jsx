@@ -8,6 +8,8 @@ const VirtualizedTimesheetTable = ({
   formatTime, 
   calculateHoursWorked, 
   calculateHoursSpentOutside, 
+  breakStartTime,
+  dailyHours,
   onEdit, 
   onDelete,
   overtimeDetails 
@@ -56,6 +58,8 @@ const VirtualizedTimesheetTable = ({
           formatTime={formatTime}
           calculateHoursWorked={calculateHoursWorked}
           calculateHoursSpentOutside={calculateHoursSpentOutside}
+          breakStartTime={breakStartTime}
+          dailyHours={dailyHours}
           onEdit={onEdit}
           onDelete={onDelete}
         />

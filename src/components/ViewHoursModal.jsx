@@ -2,7 +2,7 @@ import React from 'react';
 import { useTimeTracker } from '../context/TimeTrackerContext';
 import ModalShell from './ModalShell';
 import '../styles/view-hours-modal.css';
-import { isWorkedDay } from '../utils/entryType';
+import { hasWorkedTimes, isHalfDayLeave, isWorkedDay, normalizeDuration } from '../utils/entryType';
 import { parseIntervals } from '../utils/timeEntrySyncPlanner';
 
 function ViewHoursModal({ onClose }) {
@@ -29,11 +29,14 @@ function ViewHoursModal({ onClose }) {
 
   // Calculate totals
   const totalHours = periodEntries.reduce((sum, entry) => {
-    if (isWorkedDay(entry)) {
+    if (isHalfDayLeave(entry)) {
+      const worked = hasWorkedTimes(entry) ? calculateHours(entry.intervals, entry.date) : 0;
+      return sum + worked + (8.5 * 0.5);
+    } else if (isWorkedDay(entry)) {
       return sum + calculateHours(entry.intervals, entry.date);
     } else if (entry.type === 'Sick Leave' || entry.type === 'Holiday' || entry.type === 'Vacation') {
       // Each sick day, holiday, or vacation day counts as 8.5 hours (normal working day without half hour break)
-      return sum + (8.5 * (entry.duration || 1));
+      return sum + (8.5 * normalizeDuration(entry.duration));
     }
     return sum;
   }, 0);
@@ -85,22 +88,32 @@ function ViewHoursModal({ onClose }) {
                     <td colSpan="3" style={{textAlign: 'center'}}>No entries found</td>
                   </tr>
                 ) : (
-                  periodEntries.map(entry => (
-                    <tr key={entry.date}>
-                      <td>{entry.date}</td>
-                      <td>{entry.type}</td>
-                      <td>
-                        {isWorkedDay(entry)
-                          ? (parseIntervals(entry.intervals).some(i => i?.in && !i?.out)
-                              ? 'Tracking…'
-                              : calculateHours(entry.intervals, entry.date).toFixed(2) + 'h')
-                          : (entry.type === 'Sick Leave' || entry.type === 'Holiday' || entry.type === 'Vacation')
-                            ? (8.5 * (entry.duration || 1)).toFixed(2) + 'h'
-                            : '-'
-                        }
-                      </td>
-                    </tr>
-                  ))
+                  periodEntries.map(entry => {
+                    const isHalfDay = isHalfDayLeave(entry);
+                    const durationSuffix = normalizeDuration(entry.duration) === 0.5 && entry.type !== 'Regular' ? ' (0.5d)' : '';
+                    const isTracking = parseIntervals(entry.intervals).some(i => i?.in && !i?.out);
+                    let hoursDisplay = '-';
+
+                    if (isHalfDay && hasWorkedTimes(entry)) {
+                      hoursDisplay = isTracking
+                        ? 'Tracking…'
+                        : `${calculateHours(entry.intervals, entry.date).toFixed(2)}h + ${(8.5 * 0.5).toFixed(2)}h`;
+                    } else if (isWorkedDay(entry)) {
+                      hoursDisplay = isTracking
+                        ? 'Tracking…'
+                        : `${calculateHours(entry.intervals, entry.date).toFixed(2)}h`;
+                    } else if (entry.type === 'Sick Leave' || entry.type === 'Holiday' || entry.type === 'Vacation') {
+                      hoursDisplay = `${(8.5 * normalizeDuration(entry.duration)).toFixed(2)}h`;
+                    }
+
+                    return (
+                      <tr key={entry.date}>
+                        <td>{entry.date}</td>
+                        <td>{entry.type}{durationSuffix}</td>
+                        <td>{hoursDisplay}</td>
+                      </tr>
+                    );
+                  })
                 )}
               </tbody>
             </table>

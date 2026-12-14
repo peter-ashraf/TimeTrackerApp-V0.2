@@ -12,8 +12,8 @@ import CalendarView from './CalendarView';
 import LiquidButton from './LiquidButton';
 import '../styles/performance-optimizations.css';
 import './bento-timesheet.css';
-import { isWorkedDay, typeTagStyle } from '../utils/entryType';
-import { extractBreaksFromIntervals } from '../hooks/useCalculations';
+import { isWorkedDay, normalizeDuration, typeTagStyle } from '../utils/entryType';
+import { calculateEntryMetrics, extractBreaksFromIntervals } from '../hooks/useCalculations';
 import { parseIntervals } from '../utils/timeEntrySyncPlanner';
 
 // Memoized individual row component to prevent unnecessary re-renders
@@ -23,6 +23,8 @@ const TimesheetRow = React.memo(({
   formatTime,
   calculateHoursWorked,
   calculateHoursSpentOutside,
+  breakStartTime,
+  dailyHours,
   onEdit,
   onDelete
 }) => {
@@ -31,21 +33,18 @@ const TimesheetRow = React.memo(({
     validIntervals.every(interval => interval.in && interval.out);
   const isCurrentlyTracking = validIntervals.some(i => i.in && !i.out);
 
+  const metrics = calculateEntryMetrics(entry, { breakStartTime, dailyHours });
   const hoursWorked = isWorkedDay(entry) && isComplete
-    ? calculateHoursWorked(validIntervals, entry.date)
+    ? metrics.hoursWorked
     : 0;
 
   const hoursSpentOutside = calculateHoursSpentOutside
     ? calculateHoursSpentOutside(validIntervals)
-    : 0;
+    : metrics.hoursSpentOutside;
 
-  const dayOfWeek = new Date(entry.date).getDay();
-  const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
-  const standardHours = isWeekend ? 0 : 9;
-  const extraHours = hoursWorked - standardHours;
-  const useDoubleFactor = isWeekend || entry.type === 'Holiday' || entry.type === 'Vacation';
-  const factor = useDoubleFactor ? 2 : 1.5;
-  const extraHoursWithFactor = extraHours > 0 ? parseFloat((extraHours * factor).toFixed(4)) : extraHours;
+  const extraHours = isWorkedDay(entry) && isComplete ? metrics.extraHours : 0;
+  const extraHoursWithFactor = isWorkedDay(entry) && isComplete ? metrics.extraHoursWithFactor : 0;
+  const durationLabel = normalizeDuration(entry.duration) === 0.5 && entry.type !== 'Regular' ? ' (0.5d)' : '';
 
   const firstIn = validIntervals[0]?.in;
   const lastOut = validIntervals[validIntervals.length - 1]?.out;
@@ -62,7 +61,7 @@ const TimesheetRow = React.memo(({
           <strong>{dayOfWeekDisplay}, {entry.date}</strong>
         </div>
         <div className="status-badge" style={typeTagStyle(entry.type)}>
-          {entry.type}
+          {entry.type}{durationLabel}
         </div>
         <div className="stacked-actions">
           <button className="icon-btn" onClick={() => { hapticFeedback.buttonClick(); onEdit(entry); }}>
@@ -118,7 +117,9 @@ function Timesheet({ setCurrentView }) {
     setDetailedView,
     calculateHoursWorked,
     calculateHoursSpentOutside,
-    calculateOvertimeDetails
+    calculateOvertimeDetails,
+    breakStartTime,
+    dailyHours
   } = useTimeTracker();
 
   const [showManualIn, setShowManualIn] = useState(false);
@@ -395,6 +396,8 @@ function Timesheet({ setCurrentView }) {
                         formatTime={formatTime}
                         calculateHoursWorked={calculateHoursWorked}
                         calculateHoursSpentOutside={calculateHoursSpentOutside}
+                        breakStartTime={breakStartTime}
+                        dailyHours={dailyHours}
                         onEdit={setEditingEntry}
                         onDelete={deleteEntry}
                       />

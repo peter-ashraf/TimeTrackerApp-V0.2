@@ -283,7 +283,10 @@ function EditEntryModal({ entry, onClose }) {
           />
         </div>
 
-        {(editedEntry.type === 'Regular' || editedEntry.type === 'To Be Added') && (
+        {(editedEntry.type === 'Regular' ||
+          editedEntry.type === 'To Be Added' ||
+          (Number(editedEntry.duration) === 0.5 &&
+            (editedEntry.type === 'Vacation' || editedEntry.type === 'Sick Leave'))) && (
           <div className="bento-modal-card full-width">
             <div className="bento-modal-card-label">⏱️ Time Intervals</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -415,7 +418,7 @@ function EditEntryModal({ entry, onClose }) {
             <CustomSelect
               id="entry-duration-select"
               name="duration"
-              value={editedEntry.duration || 1}
+              value={Number(editedEntry.duration) || 1}
               onChange={(e) => setEditedEntry({ ...editedEntry, duration: parseFloat(e.target.value) })}
               options={[
                 { label: 'Half Day', value: 0.5 },

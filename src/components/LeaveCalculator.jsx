@@ -173,8 +173,12 @@ const LeaveCalculator = ({ selectedDate, onClose }) => {
     const dayOfWeek = new Date(selectedDate).getDay();
     const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
 
+    const baseDailyHours = employee?.employeeType === 'part-time'
+      ? (Number(employee.dailyHours) || 8)
+      : (Number(employee?.dailyHours) || 9);
+
     if (existingEntry) {
-      if (existingEntry.duration === 0.5) return 270;
+      if (Number(existingEntry.duration) === 0.5) return Math.round((baseDailyHours / 2) * 60);
       if (['Holiday', 'Vacation', 'Sick Leave'].includes(existingEntry.type)) return 0;
     } else {
       if (employee?.employeeType === 'part-time') return (employee.dailyHours || 8) * 60;

@@ -21,6 +21,7 @@ const parseTimeEntryRecord = (record) => {
     extraHoursWithFactor: record.extraHoursWithFactor ?? (record.extra_hours_with_factor != null ? parseFloat(record.extra_hours_with_factor) : undefined),
     hoursSpentOutside: record.hoursSpentOutside ?? (record.hours_spent_outside != null ? parseFloat(record.hours_spent_outside) : undefined),
     doubleHours: record.doubleHours ?? (record.double_hours != null ? Boolean(record.double_hours) : undefined),
+    duration: record.duration != null && record.duration !== '' ? parseFloat(record.duration) : undefined,
   };
 };
 
