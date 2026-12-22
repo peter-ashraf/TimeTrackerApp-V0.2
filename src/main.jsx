@@ -14,7 +14,24 @@ import ErrorBoundary from './components/ErrorBoundary.jsx';
 import './styles/loading-screen.css';
 import './styles/design-system.css';
 import './styles/liquid-glass.css';
+import './styles/app-themes.css';
 import { applyAppIcon } from './utils/appIcon';
+
+(() => {
+  try {
+    const valid = ['classic', 'daybreak', 'atelier', 'sage', 'slate'];
+    const saved = localStorage.getItem('appStyle');
+    const style = valid.includes(saved) ? saved : 'classic';
+    document.documentElement.setAttribute('data-style', style);
+    if (style !== 'classic') {
+      document.documentElement.setAttribute('data-redesign', 'on');
+    } else {
+      document.documentElement.removeAttribute('data-redesign');
+    }
+  } catch {
+    // ignore storage errors
+  }
+})();
 
 applyAppIcon();
 

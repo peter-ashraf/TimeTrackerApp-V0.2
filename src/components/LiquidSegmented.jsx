@@ -2,6 +2,8 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import { GlassTabBar } from '@pavlonekrasov/liquid-glass-web';
 import { resolveGlassStageProps, useGlassPrefs } from '../utils/glassPrefs';
 import { useLiquidStage } from '../hooks/useLiquidStage';
+import { useUserPreferences } from '../context/UserPreferencesContext';
+import RedesignSegmented from './redesign/RedesignSegmented';
 
 /**
  * Liquid Glass segmented control / tab strip powered by GlassTabBar with
@@ -10,7 +12,7 @@ import { useLiquidStage } from '../hooks/useLiquidStage';
  * Dynamically sizes the lifted loupe to match each segment's actual width.
  * Falls back to a plain flex/grid button group when Liquid Glass is off.
  */
-function LiquidSegmented({
+function ClassicLiquidSegmented({
   options = [],
   value,
   onChange,
@@ -162,6 +164,12 @@ function LiquidSegmented({
       />
     </div>
   );
+}
+
+function LiquidSegmented(props) {
+  const { appStyle } = useUserPreferences();
+  if (appStyle && appStyle !== "classic") return <RedesignSegmented {...props} />;
+  return <ClassicLiquidSegmented {...props} />;
 }
 
 export default LiquidSegmented;

@@ -9,6 +9,8 @@ import React, {
 import { Routes, Route, Navigate } from "react-router-dom";
 
 import { useTimeTracker } from "./context/TimeTrackerContext";
+import { useUserPreferences } from "./context/UserPreferencesContext";
+import RedesignApp from "./components/redesign/RedesignApp";
 
 import { useSupabaseAuth } from "./context/SupabaseAuthContext";
 
@@ -55,7 +57,7 @@ const PasswordResetPage = React.lazy(
   () => import("./components/PasswordResetPage"),
 );
 
-function App() {
+function ClassicApp() {
   const [currentView, setCurrentView] = useState("dashboard");
 
   const [isSwiping, setIsSwiping] = useState(false);
@@ -969,6 +971,14 @@ function App() {
       />
     </Routes>
   );
+}
+
+function App() {
+  const { appStyle } = useUserPreferences();
+  if (appStyle && appStyle !== "classic") {
+    return <RedesignApp />;
+  }
+  return <ClassicApp />;
 }
 
 export default App;

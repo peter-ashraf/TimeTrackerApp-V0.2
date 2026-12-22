@@ -5,6 +5,7 @@ import { parseIntervals } from '../utils/timeEntrySyncPlanner';
 import hapticFeedback from '../utils/hapticFeedback';
 import ModalShell, { useSheetClose } from './ModalShell';
 import LiquidSegmented from './LiquidSegmented';
+import { formatTimeTyping, handleTimeKeyDown, normalizeTimeOnBlur } from '../utils/timeInput';
 import '../styles/leave-calculator.css';
 
 const getCurrentTimeStr = () => {
@@ -597,13 +598,15 @@ const LeaveCalculator = ({ selectedDate, onClose }) => {
             ) : (
               <div className="ios-inline-controls">
                 <input
-                  type="tel"
+                  type="text"
+                  inputMode="numeric"
                   placeholder="HH:MM:SS"
                   className="ios-time-pill-input"
                   value={checkInTime || ''}
-                  onChange={(e) => setCheckInTime(formatTimeInputTyping(e.target.value))}
+                  onChange={(e) => setCheckInTime(formatTimeTyping(e.target.value))}
+                  onKeyDown={(e) => handleTimeKeyDown(e, checkInTime || '', setCheckInTime)}
                   onBlur={(e) => {
-                    const formatted = formatTimeInputBlur(e.target.value);
+                    const formatted = normalizeTimeOnBlur(e.target.value, { includeSeconds: true });
                     if (formatted) setCheckInTime(formatted);
                   }}
                 />
@@ -634,14 +637,16 @@ const LeaveCalculator = ({ selectedDate, onClose }) => {
                 <span className="ios-row-label">Expected Leave</span>
                 <div className="ios-inline-controls">
                   <input
-                    type="tel"
+                    type="text"
+                    inputMode="numeric"
                     placeholder="HH:MM:SS"
                     className="ios-time-pill-input"
                     aria-label="Expected leave time"
                     value={leaveTime || ''}
-                    onChange={(e) => setLeaveTime(formatTimeInputTyping(e.target.value))}
+                    onChange={(e) => setLeaveTime(formatTimeTyping(e.target.value))}
+                    onKeyDown={(e) => handleTimeKeyDown(e, leaveTime || '', setLeaveTime)}
                     onBlur={(e) => {
-                      const formatted = formatTimeInputBlur(e.target.value);
+                      const formatted = normalizeTimeOnBlur(e.target.value, { includeSeconds: true });
                       if (formatted) setLeaveTime(formatted);
                     }}
                   />
@@ -662,6 +667,7 @@ const LeaveCalculator = ({ selectedDate, onClose }) => {
                 <div className="ios-inline-controls">
                   <input
                     type="number"
+                    inputMode="decimal"
                     className="ios-number-pill-input"
                     value={overtimeAmount}
                     onChange={(e) => setOvertimeAmount(e.target.value)}
@@ -762,6 +768,7 @@ const LeaveCalculator = ({ selectedDate, onClose }) => {
                   <span>Custom (min)</span>
                   <input
                     type="number"
+                    inputMode="numeric"
                     className="ios-number-pill-input"
                     value={userBreakMinutes === 0 ? '' : userBreakMinutes}
                     onChange={(e) => {

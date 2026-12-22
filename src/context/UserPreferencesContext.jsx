@@ -87,6 +87,24 @@ const getTimestampMs = (value) => {
   return Number.isFinite(parsed) ? parsed : 0;
 };
 
+export const APP_STYLES = [
+  { id: "classic", name: "Classic", desc: "Original Bento design" },
+  { id: "daybreak", name: "Daybreak", desc: "Native iOS craft" },
+  { id: "atelier", name: "Atelier", desc: "Warm editorial ledger" },
+  { id: "sage", name: "Sage", desc: "Nordic botanical calm" },
+  { id: "slate", name: "Slate", desc: "Pro studio tabular" },
+];
+
+const VALID_APP_STYLES = APP_STYLES.map((s) => s.id);
+
+const STYLE_THEME_COLORS = {
+  classic: { light: "#F8FAFC", dark: "#050507" },
+  daybreak: { light: "#F2F3F7", dark: "#000000" },
+  atelier: { light: "#F6F2EB", dark: "#151210" },
+  sage: { light: "#F3F5F2", dark: "#0F1412" },
+  slate: { light: "#F5F6FA", dark: "#101218" },
+};
+
 export const useUserPreferences = () => {
   const context = useContext(UserPreferencesContext);
   if (!context) {
@@ -100,6 +118,18 @@ export const useUserPreferences = () => {
 export const UserPreferencesProvider = ({ children }) => {
   const { currentUser, isAuthenticated, getUserData, saveUserData } =
     useSupabaseAuth();
+
+  // App visual style (Classic preserves original Bento design intact)
+  const [appStyle, setAppStyleState] = useState(() => {
+    const saved = localStorage.getItem("appStyle");
+    return VALID_APP_STYLES.includes(saved) ? saved : "classic";
+  });
+
+  const setAppStyle = useCallback((nextStyle) => {
+    if (VALID_APP_STYLES.includes(nextStyle)) {
+      setAppStyleState(nextStyle);
+    }
+  }, []);
 
   // Theme State (app-wide)
   const [theme, setTheme] = useState(() => {
@@ -652,7 +682,7 @@ export const UserPreferencesProvider = ({ children }) => {
   }, [reminderSettings, currentUser]);
 
   // Update theme-color meta tag for PWA and iOS status bar
-  const updateThemeColorMeta = useCallback((currentActiveTheme) => {
+  const updateThemeColorMeta = useCallback((currentActiveTheme, currentStyle = "classic") => {
     let meta = document.querySelector('meta[name="theme-color"]');
     if (!meta) {
       meta = document.createElement("meta");
@@ -660,22 +690,27 @@ export const UserPreferencesProvider = ({ children }) => {
       document.getElementsByTagName("head")[0].appendChild(meta);
     }
 
-    // Dynamic colors for the Bento design system
-    // Light: var(--bg-primary) -> #F8FAFC
-    // Dark: var(--bg-primary) -> #050507
-    const color = currentActiveTheme === "dark" ? "#050507" : "#F8FAFC";
+    const palette = STYLE_THEME_COLORS[currentStyle] || STYLE_THEME_COLORS.classic;
+    const color = currentActiveTheme === "dark" ? palette.dark : palette.light;
     meta.setAttribute("content", color);
   }, []);
 
-  // Persist UI preferences and handle theme changes
+  // Persist UI preferences and handle theme & style changes
   useEffect(() => {
     localStorage.setItem("theme", theme);
+    localStorage.setItem("appStyle", appStyle);
+    document.documentElement.setAttribute("data-style", appStyle);
+    if (appStyle !== "classic") {
+      document.documentElement.setAttribute("data-redesign", "on");
+    } else {
+      document.documentElement.removeAttribute("data-redesign");
+    }
 
     const handleThemeChange = () => {
       const newActiveTheme = getActiveTheme(theme);
       setActiveTheme(newActiveTheme);
       document.documentElement.setAttribute("data-theme", newActiveTheme);
-      updateThemeColorMeta(newActiveTheme);
+      updateThemeColorMeta(newActiveTheme, appStyle);
     };
 
     handleThemeChange();
@@ -685,7 +720,7 @@ export const UserPreferencesProvider = ({ children }) => {
       mediaQuery.addEventListener("change", handleThemeChange);
       return () => mediaQuery.removeEventListener("change", handleThemeChange);
     }
-  }, [theme, getActiveTheme, updateThemeColorMeta]);
+  }, [theme, appStyle, getActiveTheme, updateThemeColorMeta]);
 
   useEffect(() => {
     localStorage.setItem("hideSalary", hideSalary);
@@ -865,6 +900,9 @@ export const UserPreferencesProvider = ({ children }) => {
     setReminderSettings,
 
     // UI preferences
+    appStyle,
+    setAppStyle,
+    APP_STYLES,
     theme,
     setTheme,
     activeTheme,
