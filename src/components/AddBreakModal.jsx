@@ -3,6 +3,7 @@ import { useTimeTracker } from '../context/TimeTrackerContext';
 import { applyBreakToIntervals } from '../hooks/useCalculations';
 import ModalShell, { useSheetClose } from './ModalShell';
 import AlertModal from './AlertModal';
+import { formatTimeTyping, handleTimeKeyDown, normalizeTimeOnBlur } from '../utils/timeInput';
 import '../styles/add-break-modal.css';
 
 function BreakCancelBtn() {
@@ -91,29 +92,16 @@ function AddBreakModal({ onClose }) {
           <div className="bento-modal-card">
             <div className="bento-modal-card-label">☕ Break Start</div>
             <input
-              type="tel"
+              type="text"
+              inputMode="numeric"
               placeholder="HH:MM:SS"
               className="bento-modal-card-input"
               value={breakStart || ''}
-              onChange={(e) => {
-                const val = e.target.value.replace(/\D/g, '');
-                let res = '';
-                if (val.length > 0) res += val.substring(0, 2);
-                if (val.length > 2) res += ':' + val.substring(2, 4);
-                if (val.length > 4) res += ':' + val.substring(4, 6);
-                setBreakStart(res);
-              }}
+              onChange={(e) => setBreakStart(formatTimeTyping(e.target.value))}
+              onKeyDown={(e) => handleTimeKeyDown(e, breakStart || '', setBreakStart)}
               onBlur={(e) => {
-                const val = e.target.value.replace(/\D/g, '');
-                if (!val) return;
-                let res = '';
-                if (val.length === 1) res = `0${val}:00:00`;
-                else if (val.length === 2) res = `${val}:00:00`;
-                else if (val.length === 3) res = `${val.substring(0,2)}:0${val.substring(2,3)}:00`;
-                else if (val.length === 4) res = `${val.substring(0,2)}:${val.substring(2,4)}:00`;
-                else if (val.length === 5) res = `${val.substring(0,2)}:${val.substring(2,4)}:0${val.substring(4,5)}`;
-                else if (val.length >= 6) res = `${val.substring(0,2)}:${val.substring(2,4)}:${val.substring(4,6)}`;
-                setBreakStart(res);
+                const res = normalizeTimeOnBlur(e.target.value, { includeSeconds: true });
+                if (res) setBreakStart(res);
               }}
               style={{ textAlign: 'center' }}
             />
@@ -122,29 +110,16 @@ function AddBreakModal({ onClose }) {
           <div className="bento-modal-card">
             <div className="bento-modal-card-label">✅ Break End</div>
             <input
-              type="tel"
+              type="text"
+              inputMode="numeric"
               placeholder="HH:MM:SS"
               className="bento-modal-card-input"
               value={breakEnd || ''}
-              onChange={(e) => {
-                const val = e.target.value.replace(/\D/g, '');
-                let res = '';
-                if (val.length > 0) res += val.substring(0, 2);
-                if (val.length > 2) res += ':' + val.substring(2, 4);
-                if (val.length > 4) res += ':' + val.substring(4, 6);
-                setBreakEnd(res);
-              }}
+              onChange={(e) => setBreakEnd(formatTimeTyping(e.target.value))}
+              onKeyDown={(e) => handleTimeKeyDown(e, breakEnd || '', setBreakEnd)}
               onBlur={(e) => {
-                const val = e.target.value.replace(/\D/g, '');
-                if (!val) return;
-                let res = '';
-                if (val.length === 1) res = `0${val}:00:00`;
-                else if (val.length === 2) res = `${val}:00:00`;
-                else if (val.length === 3) res = `${val.substring(0,2)}:0${val.substring(2,3)}:00`;
-                else if (val.length === 4) res = `${val.substring(0,2)}:${val.substring(2,4)}:00`;
-                else if (val.length === 5) res = `${val.substring(0,2)}:${val.substring(2,4)}:0${val.substring(4,5)}`;
-                else if (val.length >= 6) res = `${val.substring(0,2)}:${val.substring(2,4)}:${val.substring(4,6)}`;
-                setBreakEnd(res);
+                const res = normalizeTimeOnBlur(e.target.value, { includeSeconds: true });
+                if (res) setBreakEnd(res);
               }}
               style={{ textAlign: 'center' }}
             />

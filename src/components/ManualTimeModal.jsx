@@ -4,6 +4,7 @@ import { useTimeEntry } from '../context/TimeEntryContext';
 import ModalShell, { useSheetClose } from './ModalShell';
 import ConfirmModal from './ConfirmModal';
 import CustomSelect from './CustomSelect';
+import { formatTimeTyping, handleTimeKeyDown, normalizeTimeOnBlur } from '../utils/timeInput';
 import '../styles/manual-time-modal.css';
 
 function ManualCancelBtn() {
@@ -201,29 +202,16 @@ function ManualTimeModal({ mode, onClose }) {
           <div className="bento-modal-card full-width">
             <div className="bento-modal-card-label">⏱️ Time (HH:MM:SS)</div>
             <input
-              type="tel"
+              type="text"
+              inputMode="numeric"
               placeholder="HH:MM:SS"
               className="bento-modal-card-input"
               value={timeValue || ''}
-              onChange={(e) => {
-                const val = e.target.value.replace(/\D/g, '');
-                let res = '';
-                if (val.length > 0) res += val.substring(0, 2);
-                if (val.length > 2) res += ':' + val.substring(2, 4);
-                if (val.length > 4) res += ':' + val.substring(4, 6);
-                setTimeValue(res);
-              }}
+              onChange={(e) => setTimeValue(formatTimeTyping(e.target.value))}
+              onKeyDown={(e) => handleTimeKeyDown(e, timeValue || '', setTimeValue)}
               onBlur={(e) => {
-                const val = e.target.value.replace(/\D/g, '');
-                if (!val) return;
-                let res = '';
-                if (val.length === 1) res = `0${val}:00:00`;
-                else if (val.length === 2) res = `${val}:00:00`;
-                else if (val.length === 3) res = `${val.substring(0,2)}:0${val.substring(2,3)}:00`;
-                else if (val.length === 4) res = `${val.substring(0,2)}:${val.substring(2,4)}:00`;
-                else if (val.length === 5) res = `${val.substring(0,2)}:${val.substring(2,4)}:0${val.substring(4,5)}`;
-                else if (val.length >= 6) res = `${val.substring(0,2)}:${val.substring(2,4)}:${val.substring(4,6)}`;
-                setTimeValue(res);
+                const res = normalizeTimeOnBlur(e.target.value, { includeSeconds: true });
+                if (res) setTimeValue(res);
               }}
               style={{ fontSize: '1.25rem', padding: '20px', width: '100%', boxSizing: 'border-box', textAlign: 'center' }}
             />

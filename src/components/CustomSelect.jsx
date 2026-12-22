@@ -1,9 +1,11 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { useGlassPrefs } from '../utils/glassPrefs';
 import LiquidMenu from './LiquidMenu';
+import { useUserPreferences } from '../context/UserPreferencesContext';
+import RedesignSelect from './redesign/RedesignSelect';
 import '../styles/custom-select.css';
 
-const CustomSelect = ({
+const ClassicCustomSelect = ({
     options = [],
     value,
     onChange,
@@ -134,6 +136,12 @@ const CustomSelect = ({
             </div>
         </div>
     );
+};
+
+const CustomSelect = (props) => {
+    const { appStyle } = useUserPreferences();
+    if (appStyle && appStyle !== "classic") return <RedesignSelect {...props} />;
+    return <ClassicCustomSelect {...props} />;
 };
 
 export default CustomSelect;

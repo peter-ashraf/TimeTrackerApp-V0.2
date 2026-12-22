@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import { GlassSurface, notifyBackdropMirrorsDirty } from '@pavlonekrasov/liquid-glass-web';
 import { getPortalTarget, useLiquidStage } from '../hooks/useLiquidStage';
 import { resolveGlassStageProps, useGlassPrefs } from '../utils/glassPrefs';
+import { useUserPreferences } from '../context/UserPreferencesContext';
+import RedesignMenu from './redesign/RedesignMenu';
 
 // Ref-counted scroll lock across all open LiquidMenus so underlying content
 // never scrolls while a menu is open.
@@ -56,7 +58,7 @@ function findNextEnabledIdx(list, start, delta) {
  * Portals into the topmost open <dialog> when inside a Glisse Sheet, or into
  * #lgw-chrome-portal when on the main page.
  */
-function LiquidMenu({
+function ClassicLiquidMenu({
   open,
   onOpenChange,
   disabled = false,
@@ -648,6 +650,12 @@ function LiquidMenu({
         )}
     </>
   );
+}
+
+function LiquidMenu(props) {
+  const { appStyle } = useUserPreferences();
+  if (appStyle && appStyle !== "classic") return <RedesignMenu {...props} />;
+  return <ClassicLiquidMenu {...props} />;
 }
 
 export default LiquidMenu;

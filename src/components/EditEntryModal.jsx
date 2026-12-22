@@ -3,6 +3,7 @@ import { useTimeTracker } from '../context/TimeTrackerContext';
 import ModalShell, { useSheetClose } from './ModalShell';
 import CustomSelect from './CustomSelect';
 import AlertModal from './AlertModal';
+import { formatTimeTyping, handleTimeKeyDown, normalizeTimeOnBlur } from '../utils/timeInput';
 import '../styles/edit-entry-modal.css';
 
 function EditCancelBtn() {
@@ -332,29 +333,16 @@ function EditEntryModal({ entry, onClose }) {
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{firstLabel}</div>
                           <input
-                            type="tel"
+                            type="text"
+                            inputMode="numeric"
                             placeholder="HH:MM:SS"
                             className="bento-modal-card-input"
                             value={interval.in || ''}
-                            onChange={(e) => {
-                              const val = e.target.value.replace(/\D/g, '');
-                              let res = '';
-                              if (val.length > 0) res += val.substring(0, 2);
-                              if (val.length > 2) res += ':' + val.substring(2, 4);
-                              if (val.length > 4) res += ':' + val.substring(4, 6);
-                              handleTimePickerChange(index, 'in', res);
-                            }}
+                            onChange={(e) => handleTimePickerChange(index, 'in', formatTimeTyping(e.target.value))}
+                            onKeyDown={(e) => handleTimeKeyDown(e, interval.in || '', (next) => handleTimePickerChange(index, 'in', next))}
                             onBlur={(e) => {
-                              const val = e.target.value.replace(/\D/g, '');
-                              if (!val) return;
-                              let res = '';
-                              if (val.length === 1) res = `0${val}:00:00`;
-                              else if (val.length === 2) res = `${val}:00:00`;
-                              else if (val.length === 3) res = `${val.substring(0,2)}:0${val.substring(2,3)}:00`;
-                              else if (val.length === 4) res = `${val.substring(0,2)}:${val.substring(2,4)}:00`;
-                              else if (val.length === 5) res = `${val.substring(0,2)}:${val.substring(2,4)}:0${val.substring(4,5)}`;
-                              else if (val.length >= 6) res = `${val.substring(0,2)}:${val.substring(2,4)}:${val.substring(4,6)}`;
-                              handleTimePickerChange(index, 'in', res);
+                              const res = normalizeTimeOnBlur(e.target.value, { includeSeconds: true });
+                              if (res) handleTimePickerChange(index, 'in', res);
                             }}
                             style={{ margin: 0, width: '100%', boxSizing: 'border-box', textAlign: 'center' }}
                           />
@@ -364,29 +352,16 @@ function EditEntryModal({ entry, onClose }) {
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{secondLabel}</div>
                           <input
-                            type="tel"
+                            type="text"
+                            inputMode="numeric"
                             placeholder="HH:MM:SS"
                             className="bento-modal-card-input"
                             value={interval.out || ''}
-                            onChange={(e) => {
-                              const val = e.target.value.replace(/\D/g, '');
-                              let res = '';
-                              if (val.length > 0) res += val.substring(0, 2);
-                              if (val.length > 2) res += ':' + val.substring(2, 4);
-                              if (val.length > 4) res += ':' + val.substring(4, 6);
-                              handleTimePickerChange(index, 'out', res);
-                            }}
+                            onChange={(e) => handleTimePickerChange(index, 'out', formatTimeTyping(e.target.value))}
+                            onKeyDown={(e) => handleTimeKeyDown(e, interval.out || '', (next) => handleTimePickerChange(index, 'out', next))}
                             onBlur={(e) => {
-                              const val = e.target.value.replace(/\D/g, '');
-                              if (!val) return;
-                              let res = '';
-                              if (val.length === 1) res = `0${val}:00:00`;
-                              else if (val.length === 2) res = `${val}:00:00`;
-                              else if (val.length === 3) res = `${val.substring(0,2)}:0${val.substring(2,3)}:00`;
-                              else if (val.length === 4) res = `${val.substring(0,2)}:${val.substring(2,4)}:00`;
-                              else if (val.length === 5) res = `${val.substring(0,2)}:${val.substring(2,4)}:0${val.substring(4,5)}`;
-                              else if (val.length >= 6) res = `${val.substring(0,2)}:${val.substring(2,4)}:${val.substring(4,6)}`;
-                              handleTimePickerChange(index, 'out', res);
+                              const res = normalizeTimeOnBlur(e.target.value, { includeSeconds: true });
+                              if (res) handleTimePickerChange(index, 'out', res);
                             }}
                             style={{ margin: 0, width: '100%', boxSizing: 'border-box', textAlign: 'center' }}
                           />

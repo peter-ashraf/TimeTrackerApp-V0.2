@@ -18,7 +18,8 @@ import { supabaseData } from "../utils/supabaseData";
 import { dataMigration } from "../utils/dataMigration";
 import { backgroundSync } from "../utils/backgroundSync";
 import { useTimeEntry } from "./TimeEntryContext";
-import { useUserPreferences } from "./UserPreferencesContext";
+import { useUserPreferences, APP_STYLES } from "./UserPreferencesContext";
+export { APP_STYLES };
 import { usePayPeriod } from "./PayPeriodContext";
 import {
   setSimpleEncryptedItem,

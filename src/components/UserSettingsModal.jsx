@@ -6,6 +6,8 @@ import GlassSheet from './GlassSheet';
 import { useSheetClose } from './ModalShell';
 import CustomSelect from './CustomSelect';
 import LiquidSegmented from './LiquidSegmented';
+import StylePicker from './redesign/StylePicker';
+import LogoutModal from './LogoutModal';
 import '../styles/user-settings-modal.css';
 
 function UserSettingsSheetCloseBtn({ className, disabled, children }) {
@@ -19,9 +21,10 @@ function UserSettingsSheetCloseBtn({ className, disabled, children }) {
 
 
 function UserSettingsModal({ isOpen, onClose, defaultTab = 'username' }) {
-  const { currentUser, updateProfile, updatePassword, sessionTimeout, setSessionTimeout, saveSessionSettings } = useSupabaseAuth();
+  const { currentUser, updateProfile, updatePassword, sessionTimeout, saveSessionSettings, logout, isLoggingOut } = useSupabaseAuth();
   const { setConfirmModal } = useTimeTracker();
   const { theme, setTheme, activeTheme } = useUserPreferences();
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
 
   const [formData, setFormData] = useState({
     newUsername: '',
@@ -476,8 +479,16 @@ function UserSettingsModal({ isOpen, onClose, defaultTab = 'username' }) {
         )}
         {activeTab === 'appearance' && (
           <div className="user-settings-form">
+            <div className="form-group">
+              <label className="form-label">
+                <span className="label-icon"><i className="fa-solid fa-swatchbook"></i></span>
+                App Style
+              </label>
+              <StylePicker />
+            </div>
+
             <div className="current-info-card">
-              <div className="info-label">Active Theme</div>
+              <div className="info-label">Active Color Mode</div>
               <div className="info-value" style={{ textTransform: 'capitalize' }}>
                 {theme} {theme === 'system' ? `(${activeTheme})` : ''}
               </div>
@@ -486,7 +497,7 @@ function UserSettingsModal({ isOpen, onClose, defaultTab = 'username' }) {
             <div className="form-group">
               <label className="form-label">
                 <span className="label-icon"><i className="fa-solid fa-palette"></i></span>
-                Application Theme
+                Color Mode
               </label>
               <LiquidSegmented
                 ariaLabel="Application theme"
@@ -506,12 +517,7 @@ function UserSettingsModal({ isOpen, onClose, defaultTab = 'username' }) {
                 Theme Selection
               </div>
               <div className="info-content">
-                <p>Choose the color scheme that works best for you:</p>
-                <ul>
-                  <li><strong>Light:</strong> A bright, clean interface with high legibility.</li>
-                  <li><strong>Dark:</strong> Reduces eye strain in low-light environments.</li>
-                  <li><strong>System:</strong> Automatically follows your device's theme settings.</li>
-                </ul>
+                <p>Keep <strong>Classic</strong> or switch anytime between Daybreak, Atelier, Sage, and Slate.</p>
               </div>
             </div>
           </div>
@@ -605,11 +611,34 @@ function UserSettingsModal({ isOpen, onClose, defaultTab = 'username' }) {
           </>
         )}
         {activeTab === 'appearance' && (
-          <UserSettingsSheetCloseBtn className="btn btn-primary">
-            Done
-          </UserSettingsSheetCloseBtn>
+          <>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              style={{ color: 'var(--tt-danger, #ef4444)' }}
+              onClick={() => setShowLogoutModal(true)}
+            >
+              <i className="fa-solid fa-right-from-bracket" aria-hidden="true" /> Sign Out
+            </button>
+            <UserSettingsSheetCloseBtn className="btn btn-primary">
+              Done
+            </UserSettingsSheetCloseBtn>
+          </>
         )}
       </div>
+      <LogoutModal
+        isOpen={showLogoutModal}
+        onClose={() => !isLoggingOut && setShowLogoutModal(false)}
+        onConfirm={async () => {
+          try {
+            await logout();
+            onClose();
+          } finally {
+            setShowLogoutModal(false);
+          }
+        }}
+        isSigningOut={isLoggingOut}
+      />
     </GlassSheet>
   );
 }

@@ -1,4 +1,7 @@
-import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, createContext, useContext } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
+import { useUserPreferences } from '../context/UserPreferencesContext';
+import RedesignModalShell from './redesign/RedesignModalShell';
+import { SheetCloseContext, useSheetClose } from './SheetCloseContext';
 import { createPortal } from 'react-dom';
 import { Sheet } from 'glisse';
 import { useGlassPrefs } from '../utils/glassPrefs';
@@ -7,13 +10,7 @@ import '../styles/bento-modals-grid.css'; // Grid architecture
 import './GlassSheet.css';
 import { attachSheetDrag } from '../utils/sheetDrag';
 
-// Context so any child can call the animated close without needing a prop chain
-export const SheetCloseContext = createContext(() => {});
-
-// Convenience hook for consuming the animated close inside modal children
-export function useSheetClose() {
-  return useContext(SheetCloseContext);
-}
+export { SheetCloseContext, useSheetClose };
 
 const CLOSE_DELAY_MS = 350;
 
@@ -234,7 +231,11 @@ function ModalShellSolid({
 }
 
 function ModalShell(props) {
+  const { appStyle } = useUserPreferences();
   const { enabled } = useGlassPrefs();
+  if (appStyle && appStyle !== 'classic') {
+    return <RedesignModalShell {...props} />;
+  }
   if (enabled) {
     return <ModalShellGlass {...props} />;
   }

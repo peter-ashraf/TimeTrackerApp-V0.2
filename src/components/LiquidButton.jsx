@@ -2,6 +2,8 @@ import React, { useMemo } from 'react';
 import { GlassButton } from '@pavlonekrasov/liquid-glass-web';
 import { resolveGlassStageProps, useGlassPrefs } from '../utils/glassPrefs';
 import { useLiquidStage } from '../hooks/useLiquidStage';
+import { useUserPreferences } from '../context/UserPreferencesContext';
+import RedesignButton from './redesign/RedesignButton';
 
 const VARIANT_TINTS = {
   primary: { dark: '#00f0ff', light: '#0891b2', bodyOpacity: 0.28 },
@@ -15,7 +17,7 @@ const VARIANT_TINTS = {
  * Semantic GlassButton wrapper that falls back to a standard <button> when
  * Liquid Glass is off.
  */
-function LiquidButton({
+function ClassicLiquidButton({
   variant = 'secondary',
   size = 'sm',
   className = '',
@@ -64,6 +66,12 @@ function LiquidButton({
       {children}
     </GlassButton>
   );
+}
+
+function LiquidButton(props) {
+  const { appStyle } = useUserPreferences();
+  if (appStyle && appStyle !== "classic") return <RedesignButton {...props} />;
+  return <ClassicLiquidButton {...props} />;
 }
 
 export default LiquidButton;

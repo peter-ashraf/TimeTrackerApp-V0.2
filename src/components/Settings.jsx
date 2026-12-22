@@ -31,6 +31,8 @@ import { notificationManager } from "../utils/notificationManager";
 import CustomSelect from "./CustomSelect";
 import AppSwitch from "./AppSwitch";
 import LiquidSegmented from "./LiquidSegmented";
+import StylePicker from "./redesign/StylePicker";
+import { formatTimeTyping, handleTimeKeyDown, normalizeTimeOnBlur } from "../utils/timeInput";
 import { GlassSlider } from "@pavlonekrasov/liquid-glass-web";
 import { useGlassPrefs, setGlassEnabled, setGlassIntensity, resolveGlassStageProps } from "../utils/glassPrefs";
 import { APP_ICONS, appIconHandoffUrl, getAppIcon, setAppIcon } from "../utils/appIcon";
@@ -2008,6 +2010,18 @@ function Settings() {
           </div>
           <div className="spoke-content">
             <div className="spoke-section">
+              <div className="spoke-section-label">App Style</div>
+              <div className="spoke-card">
+                <div className="spoke-row spoke-row-full">
+                  <div className="spoke-row-left">
+                    <span className="spoke-row-label">Design System</span>
+                    <span className="spoke-row-hint">Keep Classic or try Daybreak, Atelier, Sage, or Slate</span>
+                  </div>
+                  <StylePicker />
+                </div>
+              </div>
+            </div>
+            <div className="spoke-section">
               <div className="spoke-section-label">Theme</div>
               <div className="spoke-card">
                 <div className="spoke-row">
@@ -2285,29 +2299,16 @@ function Settings() {
                       <div className="spoke-row-left"><span className="spoke-row-label">Start Time</span></div>
                       <div className="spoke-row-control">
                         <input
-                          type="tel"
+                          type="text"
+                          inputMode="numeric"
                           placeholder="HH:MM:SS"
                           className="bento-input"
                           value={reminderStartTime || ''}
-                          onChange={(e) => {
-                            const val = e.target.value.replace(/\D/g, '');
-                            let res = '';
-                            if (val.length > 0) res += val.substring(0, 2);
-                            if (val.length > 2) res += ':' + val.substring(2, 4);
-                            if (val.length > 4) res += ':' + val.substring(4, 6);
-                            setReminderStartTime(res);
-                          }}
+                          onChange={(e) => setReminderStartTime(formatTimeTyping(e.target.value))}
+                          onKeyDown={(e) => handleTimeKeyDown(e, reminderStartTime || '', setReminderStartTime)}
                           onBlur={(e) => {
-                            const val = e.target.value.replace(/\D/g, '');
-                            if (!val) return;
-                            let res = '';
-                            if (val.length === 1) res = `0${val}:00:00`;
-                            else if (val.length === 2) res = `${val}:00:00`;
-                            else if (val.length === 3) res = `${val.substring(0,2)}:0${val.substring(2,3)}:00`;
-                            else if (val.length === 4) res = `${val.substring(0,2)}:${val.substring(2,4)}:00`;
-                            else if (val.length === 5) res = `${val.substring(0,2)}:${val.substring(2,4)}:0${val.substring(4,5)}`;
-                            else if (val.length >= 6) res = `${val.substring(0,2)}:${val.substring(2,4)}:${val.substring(4,6)}`;
-                            setReminderStartTime(res);
+                            const res = normalizeTimeOnBlur(e.target.value, { includeSeconds: true });
+                            if (res) setReminderStartTime(res);
                           }}
                           required
                         />
@@ -2482,13 +2483,15 @@ function Settings() {
           <div style={{ padding: '24px 20px' }}>
             <h2 style={{ margin: '0 0 20px', fontSize: '1.3rem', fontWeight: 800 }}>{editingPeriodId ? 'Edit Period' : 'Add Pay Period'}</h2>
             <form onSubmit={handleAddPeriod} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <div>
-                <label className="spoke-row-label" style={{ display: 'block', marginBottom: '8px' }}>Start Date</label>
-                <input type="date" className="bento-input" value={newPeriodStart} onChange={(e) => setNewPeriodStart(e.target.value)} required />
-              </div>
-              <div>
-                <label className="spoke-row-label" style={{ display: 'block', marginBottom: '8px' }}>End Date</label>
-                <input type="date" className="bento-input" value={newPeriodEnd} onChange={(e) => setNewPeriodEnd(e.target.value)} required />
+              <div className="date-pair-grid">
+                <div>
+                  <label className="spoke-row-label" style={{ display: 'block', marginBottom: '8px' }}>Start Date</label>
+                  <input type="date" className="bento-input" value={newPeriodStart} onChange={(e) => setNewPeriodStart(e.target.value)} required />
+                </div>
+                <div>
+                  <label className="spoke-row-label" style={{ display: 'block', marginBottom: '8px' }}>End Date</label>
+                  <input type="date" className="bento-input" value={newPeriodEnd} onChange={(e) => setNewPeriodEnd(e.target.value)} required />
+                </div>
               </div>
               <div style={{ display: 'flex', gap: '10px', marginTop: '8px' }}>
                 <button type="button" className="spoke-btn-outline" style={{ flex: 1 }} onClick={() => { setShowAddPeriod(false); setEditingPeriodId(null); setNewPeriodStart(''); setNewPeriodEnd(''); }}>Cancel</button>
