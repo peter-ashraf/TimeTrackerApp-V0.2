@@ -455,25 +455,49 @@ html[data-redesign="on"] *, html[data-redesign="on"] *::before, html[data-redesi
 }
 
 /* ============================================================================
-   GOLDEN MOBILE VIEWPORT-LOCKED APP SHELL
+   GOLDEN MOBILE VIEWPORT-LOCKED APP SHELL (iOS PWA Fixed Inset Lock)
    ============================================================================ */
-#app-shell-root,
-.tt-app-shell {
-  height: 100vh;
-  height: 100dvh;
-  max-height: 100dvh;
-  overflow: hidden;
+html.tt-shell-locked[data-redesign="on"],
+html.tt-shell-locked[data-redesign="on"] body,
+html.tt-shell-locked[data-redesign="on"] #root {
+  position: fixed !important;
+  inset: 0 !important;
+  top: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+}
+
+html.tt-shell-locked[data-redesign="on"] #app-shell-root,
+html.tt-shell-locked[data-redesign="on"] .tt-app-shell {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
   display: flex;
   flex-direction: column;
   background: var(--tt-bg);
   color: var(--tt-text);
-  position: relative;
+  touch-action: manipulation;
 }
 
 .tt-app-stage {
   flex: 1;
   min-height: 0;
   overflow: hidden;
+  overscroll-behavior: none;
   display: flex;
   flex-direction: column;
   padding: 12px 16px 6px;
@@ -494,6 +518,7 @@ html[data-redesign="on"] *, html[data-redesign="on"] *::before, html[data-redesi
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  overscroll-behavior: none;
 }
 
 .tt-view-slot {
@@ -502,6 +527,7 @@ html[data-redesign="on"] *, html[data-redesign="on"] *::before, html[data-redesi
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  overscroll-behavior: none;
 }
 
 .tt-scroll-area {
@@ -510,6 +536,8 @@ html[data-redesign="on"] *, html[data-redesign="on"] *::before, html[data-redesi
   overflow-y: auto;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
 }
 
 /* Directional screen-switch transitions (240ms smooth ease-out) */
@@ -2019,6 +2047,8 @@ html[data-style="atelier"] .spoke-header-title {
   gap: 5px;
   overflow-x: auto;
   scrollbar-width: none;
+  touch-action: pan-x;
+  overscroll-behavior-x: contain;
 }
 .tt-ts-controls::-webkit-scrollbar { display: none; }
 
@@ -2079,6 +2109,8 @@ html[data-style="atelier"] .spoke-header-title {
   overflow-y: auto;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
   padding-bottom: 6px;
 }
 

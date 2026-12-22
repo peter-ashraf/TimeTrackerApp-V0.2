@@ -99,6 +99,133 @@ function App() {
     }
   }, [activeTheme, theme, appStyle]);
 
+  // Hard viewport lock + iOS PWA rubber-band guard:
+  // Header, BottomNav, Dashboard, and any contained screen NEVER scroll or nudge.
+  // Only inner containers whose content actually overflows (e.g. Timesheet entries,
+  // long Settings panels, modal bodies) scroll internally, stopped cleanly at their edges.
+  useEffect(() => {
+    const shouldLock = Boolean(isAuthenticated && !isAppLoading && !authLoading);
+    const rootEl = document.documentElement;
+    if (!shouldLock) {
+      rootEl.classList.remove("tt-shell-locked");
+      return undefined;
+    }
+
+    rootEl.classList.add("tt-shell-locked");
+    window.scrollTo(0, 0);
+
+    let lastX = 0;
+    let lastY = 0;
+
+    const resetDocScroll = () => {
+      if (window.scrollX !== 0 || window.scrollY !== 0) {
+        window.scrollTo(0, 0);
+      }
+      if (document.documentElement.scrollTop !== 0) {
+        document.documentElement.scrollTop = 0;
+      }
+      if (document.body.scrollTop !== 0) {
+        document.body.scrollTop = 0;
+      }
+    };
+
+    const findScrollable = (target, axis) => {
+      let node = target instanceof Element ? target : target?.parentElement;
+      while (node && node !== document.body && node !== document.documentElement) {
+        const style = window.getComputedStyle(node);
+        if (axis === "y") {
+          const ovY = style.overflowY;
+          if (
+            (ovY === "auto" || ovY === "scroll") &&
+            node.scrollHeight > node.clientHeight + 1
+          ) {
+            return node;
+          }
+        } else {
+          const ovX = style.overflowX;
+          if (
+            (ovX === "auto" || ovX === "scroll") &&
+            node.scrollWidth > node.clientWidth + 1
+          ) {
+            return node;
+          }
+        }
+        node = node.parentElement;
+      }
+      return null;
+    };
+
+    const onTouchStart = (e) => {
+      if (e.touches.length !== 1) return;
+      lastX = e.touches[0].clientX;
+      lastY = e.touches[0].clientY;
+    };
+
+    const onTouchMove = (e) => {
+      if (e.touches.length !== 1) return;
+      const target = e.target;
+      const curX = e.touches[0].clientX;
+      const curY = e.touches[0].clientY;
+      const dx = curX - lastX;
+      const dy = curY - lastY;
+      lastX = curX;
+      lastY = curY;
+
+      if (target instanceof Element && target.closest('input[type="range"]')) {
+        return;
+      }
+
+      const isHorizontal = Math.abs(dx) > Math.abs(dy);
+
+      if (isHorizontal) {
+        const scrollerX = findScrollable(target, "x");
+        if (!scrollerX) {
+          e.preventDefault();
+          return;
+        }
+        const atLeft = scrollerX.scrollLeft <= 0;
+        const atRight =
+          scrollerX.scrollLeft + scrollerX.clientWidth >= scrollerX.scrollWidth - 1;
+        if ((dx > 0 && atLeft) || (dx < 0 && atRight)) {
+          e.preventDefault();
+        }
+        return;
+      }
+
+      const scrollerY = findScrollable(target, "y");
+      if (!scrollerY) {
+        e.preventDefault();
+        return;
+      }
+
+      const atTop = scrollerY.scrollTop <= 0;
+      const atBottom =
+        scrollerY.scrollTop + scrollerY.clientHeight >= scrollerY.scrollHeight - 1;
+      if ((dy > 0 && atTop) || (dy < 0 && atBottom)) {
+        e.preventDefault();
+      }
+    };
+
+    const onFocusOut = () => {
+      setTimeout(resetDocScroll, 60);
+    };
+
+    document.addEventListener("touchstart", onTouchStart, { passive: true });
+    document.addEventListener("touchmove", onTouchMove, { passive: false });
+    window.addEventListener("scroll", resetDocScroll, { passive: true });
+    window.addEventListener("focusout", onFocusOut, { passive: true });
+    window.visualViewport?.addEventListener("resize", resetDocScroll);
+
+    return () => {
+      rootEl.classList.remove("tt-shell-locked");
+      document.removeEventListener("touchstart", onTouchStart);
+      document.removeEventListener("touchmove", onTouchMove);
+      window.removeEventListener("scroll", resetDocScroll);
+      window.removeEventListener("focusout", onFocusOut);
+      window.visualViewport?.removeEventListener("resize", resetDocScroll);
+    };
+  }, [isAuthenticated, isAppLoading, authLoading]);
+
   const handleViewChange = useCallback((newView) => {
     if (!newView || newView === prevViewRef.current) return;
     const prevIdx = VIEW_ORDER[prevViewRef.current] ?? 0;
@@ -107,6 +234,7 @@ function App() {
     prevViewRef.current = newView;
     setCurrentView(newView);
     setIsHeaderCollapsed(false);
+    window.scrollTo(0, 0);
   }, []);
 
   const handleSyncFromCloud = useCallback(async () => {
