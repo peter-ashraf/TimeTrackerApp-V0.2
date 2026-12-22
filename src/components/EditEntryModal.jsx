@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useTimeTracker } from '../context/TimeTrackerContext';
+import { useUserPreferences } from '../context/UserPreferencesContext';
 import ModalShell, { useSheetClose } from './ModalShell';
 import CustomSelect from './CustomSelect';
 import AlertModal from './AlertModal';
@@ -17,6 +18,8 @@ function EditCancelBtn() {
 
 function EditEntryModal({ entry, onClose }) {
   const { updateEntry } = useTimeTracker();
+  const { appStyle } = useUserPreferences();
+  const isRedesigned = Boolean(appStyle && appStyle !== 'classic');
   const activeSaveRef = React.useRef(0);
   const SAVE_UI_TIMEOUT_MS = 10000;
 
@@ -161,7 +164,7 @@ function EditEntryModal({ entry, onClose }) {
     // Check if user made any modifications
     if (!hasModifications) {
       showValidationError(
-        'ℹ️ No Changes Made',
+        isRedesigned ? 'No Changes Made' : 'ℹ️ No Changes Made',
         'No modifications were made to this entry.\n\nMake some changes or click Cancel to close.',
         'warning'
       );
@@ -174,7 +177,7 @@ function EditEntryModal({ entry, onClose }) {
 
       if (interval.in && !isValidTime(interval.in)) {
         showValidationError(
-          '⚠️ Invalid Time Format',
+          isRedesigned ? 'Invalid Time Format' : '⚠️ Invalid Time Format',
           `Invalid check-in time format in Interval ${i + 1}.\n\nUse HH:MM:SS format (e.g., 08:30:00)`,
           'warning'
         );
@@ -183,7 +186,7 @@ function EditEntryModal({ entry, onClose }) {
 
       if (interval.out && !isValidTime(interval.out)) {
         showValidationError(
-          '⚠️ Invalid Time Format',
+          isRedesigned ? 'Invalid Time Format' : '⚠️ Invalid Time Format',
           `Invalid check-out time format in Interval ${i + 1}.\n\nUse HH:MM:SS format (e.g., 17:45:30)`,
           'warning'
         );
@@ -193,7 +196,7 @@ function EditEntryModal({ entry, onClose }) {
       // ✅ Validate check-out after check-in
       if (interval.in && interval.out && interval.in >= interval.out) {
         showValidationError(
-          '⚠️ Invalid Time Logic',
+          isRedesigned ? 'Invalid Time Logic' : '⚠️ Invalid Time Logic',
           `Check-out time must be after check-in time in Interval ${i + 1}.\n\nPlease correct the time values.`,
           'danger'
         );
@@ -212,7 +215,7 @@ function EditEntryModal({ entry, onClose }) {
 
     if (editedEntry.type === 'Regular' && validIntervals.length === 0) {
       showValidationError(
-        '⚠️ Missing Time Data',
+        isRedesigned ? 'Missing Time Data' : '⚠️ Missing Time Data',
         'Regular day must have at least one time interval.\n\nPlease add check-in and check-out times.',
         'warning'
       );
@@ -258,15 +261,26 @@ function EditEntryModal({ entry, onClose }) {
 
   return (
     <>
-    <ModalShell onClose={onClose} closeOnOverlay={false} contentClassName="edit-entry-modal" showCloseButton={false}>
+    <ModalShell
+      onClose={onClose}
+      closeOnOverlay={false}
+      title={isRedesigned ? `Edit Entry` : undefined}
+      contentClassName="edit-entry-modal"
+      showCloseButton={false}
+    >
       <div className="modal-header">
-        <h2>Edit Entry: {entry.date}</h2>
+        <h2>{isRedesigned ? 'Edit Entry' : `Edit Entry: ${entry.date}`}</h2>
+        {isRedesigned && <div className="tt-modal-subtitle tt-mono">{entry.date}</div>}
       </div>
       <div className="modal-body bento-modal-grid">
         
         {/* Entry Type */}
         <div className="bento-modal-card full-width">
-          <div className="bento-modal-card-label">📁 Entry Type</div>
+          <div className="bento-modal-card-label">
+            {isRedesigned ? (
+              <><i className="fa-solid fa-folder-open tt-modal-label-icon" aria-hidden="true" />Entry Type</>
+            ) : '📁 Entry Type'}
+          </div>
           <CustomSelect
             id="entry-type-select"
             name="type"
@@ -289,13 +303,21 @@ function EditEntryModal({ entry, onClose }) {
           (Number(editedEntry.duration) === 0.5 &&
             (editedEntry.type === 'Vacation' || editedEntry.type === 'Sick Leave'))) && (
           <div className="bento-modal-card full-width">
-            <div className="bento-modal-card-label">⏱️ Time Intervals</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div className="bento-modal-card-label">
+              {isRedesigned ? (
+                <><i className="fa-solid fa-clock tt-modal-label-icon" aria-hidden="true" />Time Intervals</>
+              ) : '⏱️ Time Intervals'}
+            </div>
+            <div className="tt-intervals-stack" style={{ display: 'flex', flexDirection: 'column', gap: isRedesigned ? '12px' : '16px' }}>
               {editedEntry.intervals.map((interval, index) => {
                 const isFirst = index === 0;
                 const hasSubsequent = index < editedEntry.intervals.length - 1;
-                const firstLabel = isFirst ? 'Check In' : 'Resume Work (Check In)';
-                const secondLabel = hasSubsequent ? 'Check Out (Break Start)' : 'Check Out';
+                const firstLabel = isRedesigned
+                  ? (isFirst ? 'Check In' : 'Resume')
+                  : (isFirst ? 'Check In' : 'Resume Work (Check In)');
+                const secondLabel = isRedesigned
+                  ? (hasSubsequent ? 'Break Start' : 'Check Out')
+                  : (hasSubsequent ? 'Check Out (Break Start)' : 'Check Out');
                 const sessionTitle = editedEntry.intervals.length > 1 ? `Work Session ${index + 1}` : 'Working Hours';
 
                 const prevInterval = index > 0 ? editedEntry.intervals[index - 1] : null;
@@ -304,26 +326,35 @@ function EditEntryModal({ entry, onClose }) {
                 return (
                   <React.Fragment key={index}>
                     {showBreakIndicator && (
-                      <div style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '8px',
-                        fontSize: '0.8rem',
-                        color: 'var(--accent-cyan)',
-                        padding: '4px 12px',
-                        background: 'rgba(0, 240, 255, 0.05)',
-                        borderRadius: '999px',
-                        alignSelf: 'center',
-                        fontWeight: 600
-                      }}>
-                        <i className="fa-solid fa-mug-hot"></i>
+                      <div
+                        className={isRedesigned ? 'tt-break-pill tt-mono' : undefined}
+                        style={isRedesigned ? undefined : {
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '8px',
+                          fontSize: '0.8rem',
+                          color: 'var(--accent-cyan)',
+                          padding: '4px 12px',
+                          background: 'rgba(0, 240, 255, 0.05)',
+                          borderRadius: '999px',
+                          alignSelf: 'center',
+                          fontWeight: 600
+                        }}
+                      >
+                        <i className="fa-solid fa-mug-hot" aria-hidden="true"></i>
                         <span>Break: {prevInterval.out || '…'} &rarr; {interval.in || '…'}</span>
                       </div>
                     )}
-                    <div className="bento-modal-card" style={{ padding: '16px', position: 'relative' }}>
+                    <div
+                      className={isRedesigned ? 'bento-modal-card tt-interval-card' : 'bento-modal-card'}
+                      style={{ padding: isRedesigned ? '12px' : '16px', position: 'relative' }}
+                    >
                       {editedEntry.intervals.length > 1 && (
-                        <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '10px' }}>
+                        <div
+                          className={isRedesigned ? 'tt-session-title' : undefined}
+                          style={isRedesigned ? undefined : { fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '10px' }}
+                        >
                           {sessionTitle}
                         </div>
                       )}
@@ -331,12 +362,17 @@ function EditEntryModal({ entry, onClose }) {
                       <div style={{ display: 'flex', gap: '12px', width: '100%' }}>
                         {/* Check In */}
                         <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{firstLabel}</div>
+                          <div
+                            className={isRedesigned ? 'tt-field-sublabel' : undefined}
+                            style={isRedesigned ? undefined : { fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
+                          >
+                            {firstLabel}
+                          </div>
                           <input
                             type="text"
                             inputMode="numeric"
                             placeholder="HH:MM:SS"
-                            className="bento-modal-card-input"
+                            className={`bento-modal-card-input${isRedesigned ? ' tt-mono' : ''}`}
                             value={interval.in || ''}
                             onChange={(e) => handleTimePickerChange(index, 'in', formatTimeTyping(e.target.value))}
                             onKeyDown={(e) => handleTimeKeyDown(e, interval.in || '', (next) => handleTimePickerChange(index, 'in', next))}
@@ -350,12 +386,17 @@ function EditEntryModal({ entry, onClose }) {
 
                         {/* Check Out */}
                         <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{secondLabel}</div>
+                          <div
+                            className={isRedesigned ? 'tt-field-sublabel' : undefined}
+                            style={isRedesigned ? undefined : { fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
+                          >
+                            {secondLabel}
+                          </div>
                           <input
                             type="text"
                             inputMode="numeric"
                             placeholder="HH:MM:SS"
-                            className="bento-modal-card-input"
+                            className={`bento-modal-card-input${isRedesigned ? ' tt-mono' : ''}`}
                             value={interval.out || ''}
                             onChange={(e) => handleTimePickerChange(index, 'out', formatTimeTyping(e.target.value))}
                             onKeyDown={(e) => handleTimeKeyDown(e, interval.out || '', (next) => handleTimePickerChange(index, 'out', next))}
@@ -370,10 +411,15 @@ function EditEntryModal({ entry, onClose }) {
                       
                       {editedEntry.intervals.length > 1 && (
                         <button
+                          type="button"
+                          className={isRedesigned ? 'tt-interval-remove-btn' : undefined}
                           onClick={() => removeInterval(index)}
-                          style={{ position: 'absolute', top: '12px', right: '12px', background: 'rgba(239, 68, 68, 0.1)', color: '#ef4444', border: 'none', borderRadius: '50%', width: '24px', height: '24px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontSize: '12px' }}
+                          style={isRedesigned ? undefined : { position: 'absolute', top: '12px', right: '12px', background: 'rgba(239, 68, 68, 0.1)', color: '#ef4444', border: 'none', borderRadius: '50%', width: '24px', height: '24px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontSize: '12px' }}
                           title="Remove interval"
-                        >✕</button>
+                          aria-label="Remove interval"
+                        >
+                          {isRedesigned ? <i className="fa-solid fa-xmark" aria-hidden="true" /> : '✕'}
+                        </button>
                       )}
                     </div>
                   </React.Fragment>
@@ -381,15 +427,21 @@ function EditEntryModal({ entry, onClose }) {
               })}
             </div>
             
-            <button className="add-break-btn" onClick={addInterval} style={{ marginTop: '16px' }}>
-              + Add Break Interval
+            <button type="button" className="add-break-btn" onClick={addInterval} style={{ marginTop: isRedesigned ? '12px' : '16px' }}>
+              {isRedesigned ? (
+                <><i className="fa-solid fa-plus" aria-hidden="true" />Add Break Interval</>
+              ) : '+ Add Break Interval'}
             </button>
           </div>
         )}
 
         {editedEntry.type !== 'Regular' && (
           <div className="bento-modal-card full-width">
-            <div className="bento-modal-card-label">⏳ Duration</div>
+            <div className="bento-modal-card-label">
+              {isRedesigned ? (
+                <><i className="fa-solid fa-hourglass-half tt-modal-label-icon" aria-hidden="true" />Duration</>
+              ) : '⏳ Duration'}
+            </div>
             <CustomSelect
               id="entry-duration-select"
               name="duration"
@@ -406,7 +458,11 @@ function EditEntryModal({ entry, onClose }) {
 
         {/* Notes */}
         <div className="bento-modal-card full-width">
-          <div className="bento-modal-card-label">📝 Notes</div>
+          <div className="bento-modal-card-label">
+            {isRedesigned ? (
+              <><i className="fa-solid fa-note-sticky tt-modal-label-icon" aria-hidden="true" />Notes</>
+            ) : '📝 Notes'}
+          </div>
           <textarea
             className="bento-modal-card-input"
             placeholder="Add notes..."
@@ -420,7 +476,7 @@ function EditEntryModal({ entry, onClose }) {
 
       <div className="modal-footer">
         <EditCancelBtn />
-        <button className="btn-primary bento-modal-btn-glow" onClick={handleSave} disabled={isSaving}>
+        <button type="button" className="btn-primary bento-modal-btn-glow" onClick={handleSave} disabled={isSaving}>
           {isSaving ? 'Saving...' : 'Save Changes'}
         </button>
       </div>

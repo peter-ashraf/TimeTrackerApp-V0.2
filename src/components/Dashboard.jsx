@@ -11,6 +11,7 @@ import DashboardSkeleton from './DashboardSkeleton';
 import { usePayPeriod } from '../context/PayPeriodContext';
 import OvertimeHistoryModal from './OvertimeHistoryModal';
 import { parseIntervals } from '../utils/timeEntrySyncPlanner';
+import { getLocalDateString, getTodayShiftStatus } from '../utils/dateUtils';
 import './bento-dashboard.css';
 
 const toFiniteNumber = (value, fallback = 0) => {
@@ -43,8 +44,27 @@ function Dashboard() {
   const [vacationModalType, setVacationModalType] = useState(null);
   const [showOvertimeInHoursMinutes, setShowOvertimeInHoursMinutes] = useState(false);
   const [showOvertimeHistory, setShowOvertimeHistory] = useState(false);
+  const [todayStr, setTodayStr] = useState(() => getLocalDateString());
 
   const overtimeTimeoutRef = React.useRef(null);
+
+  React.useEffect(() => {
+    const syncToday = () => {
+      const next = getLocalDateString();
+      setTodayStr((prev) => (prev === next ? prev : next));
+    };
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') syncToday();
+    };
+    const id = window.setInterval(syncToday, 15000);
+    window.addEventListener('focus', syncToday);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      window.clearInterval(id);
+      window.removeEventListener('focus', syncToday);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, []);
 
   const handleOvertimePointerDown = () => {
     overtimeTimeoutRef.current = setTimeout(() => {
@@ -83,13 +103,11 @@ function Dashboard() {
     return getCurrentPeriod();
   }, [getCurrentPeriod]);
 
-  const isCheckedIn = useMemo(() => {
-    const today = new Date().toISOString().split('T')[0];
-    const todayEntry = entries.find(e => e.date === today);
-    const intervals = parseIntervals(todayEntry?.intervals);
-    if (intervals.length === 0) return false;
-    return intervals.some(interval => interval.in && !interval.out);
-  }, [entries]);
+  const todayEntry = useMemo(() => entries.find(e => e.date === todayStr) || null, [entries, todayStr]);
+  const { isCheckedIn, isShiftCompleted: isShiftCompletedToday } = useMemo(
+    () => getTodayShiftStatus(todayEntry),
+    [todayEntry]
+  );
 
   const leaveStats = useMemo(() => {
     const annualVacation = toFiniteNumber(leaveSettings?.annualVacation, 10);
@@ -166,17 +184,18 @@ function Dashboard() {
       <div className="bento-grid dashboard-grid">
         {/* Massive Hero Check-In Tile */}
         <div 
-          className={`bento-tile tile-hero col-span-4 row-span-2 ${isCheckedIn ? 'active' : ''}`} 
+          className={`bento-tile tile-hero col-span-4 row-span-2 ${isCheckedIn ? 'active' : ''} ${isShiftCompletedToday ? 'completed' : ''}`} 
+          style={isShiftCompletedToday ? { opacity: 0.78, cursor: 'default' } : undefined}
           onClick={() => {
-            if (!isCheckedIn) {
+            if (!isCheckedIn && !isShiftCompletedToday) {
               hapticFeedback.checkIn();
               checkIn();
             }
           }}
         >
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-            <i className={`fa-solid ${isCheckedIn ? 'fa-spinner fa-spin' : 'fa-play'}`}></i>
-            <span>{isCheckedIn ? 'Tracking...' : 'Check In'}</span>
+            <i className={`fa-solid ${isCheckedIn ? 'fa-spinner fa-spin' : isShiftCompletedToday ? 'fa-circle-check' : 'fa-play'}`}></i>
+            <span>{isCheckedIn ? 'Tracking...' : isShiftCompletedToday ? 'Shift Completed' : 'Check In'}</span>
           </div>
         </div>
 
@@ -282,7 +301,7 @@ function Dashboard() {
           className="bento-tile tile-action tile-calculator col-span-3 flex-row-between" 
           onClick={() => {
             hapticFeedback.buttonClick();
-            const today = new Date().toISOString().split('T')[0];
+            const today = getLocalDateString();
             setCalculatorDate(today);
             setShowLeaveCalculator(true);
           }}

@@ -31,6 +31,8 @@ import {
   markPendingTimeEntryDelete,
 } from "../utils/timeEntrySyncStatus";
 import { hasWorkedTimes, isWorkedDay } from "../utils/entryType";
+import { getLocalDateString, getCheckInBlockReason } from "../utils/dateUtils";
+import { parseIntervals } from "../utils/timeEntrySyncPlanner";
 import {
   calculateHoursWorkedFromIntervals,
   calculateHoursSpentOutsideFromIntervals,
@@ -201,28 +203,33 @@ export const TimeTrackerProvider = ({ children }) => {
   const checkIn = useCallback(async () => {
     if (!currentUser || !isAuthenticated) return;
 
-    const today = new Date().toISOString().split("T")[0];
     const now = new Date();
+    const today = getLocalDateString(now);
     const timeString = ensureTimeSeconds(now.toTimeString().split(" ")[0]);
 
     try {
       const todayEntry = timeEntryContext.entries.find((e) => e.date === today);
 
       if (todayEntry) {
-        const hasActiveCheckIn =
-          todayEntry.intervals &&
-          todayEntry.intervals.length > 0 &&
-          todayEntry.intervals.some((interval) => interval.in && !interval.out);
+        const blockReason = getCheckInBlockReason(todayEntry);
 
-        if (hasActiveCheckIn) {
+        if (blockReason === "already_checked_in") {
           showAlert("You are already checked in!", "warning");
+          return;
+        }
+
+        if (blockReason === "shift_completed") {
+          showAlert(
+            "Today's shift is already completed. Use Add Break or Edit Entry if you need to adjust today's times.",
+            "info",
+          );
           return;
         }
 
         const updatedEntry = {
           ...todayEntry,
           intervals: [
-            ...(todayEntry.intervals || []),
+            ...parseIntervals(todayEntry.intervals),
             { in: timeString, out: null },
           ],
           lastModified: now.toISOString(),
@@ -236,7 +243,7 @@ export const TimeTrackerProvider = ({ children }) => {
 
         if (saveResult.success) {
           showAlert("Successfully checked in!", "success");
-          if (navigator.onLine)
+          if (navigator.onLine && !currentUser.isLocalOnly)
             supabaseData
               .suppressDailyReminder(currentUser.id, today)
               .catch((e) => console.error("Suppression failed:", e));
@@ -260,7 +267,7 @@ export const TimeTrackerProvider = ({ children }) => {
 
       if (saveResult.success) {
         showAlert("Successfully checked in!", "success");
-        if (navigator.onLine)
+        if (navigator.onLine && !currentUser.isLocalOnly)
           supabaseData
             .suppressDailyReminder(currentUser.id, today)
             .catch((e) => console.error("Suppression failed:", e));
@@ -277,13 +284,14 @@ export const TimeTrackerProvider = ({ children }) => {
     timeEntryContext,
     showAlert,
     ensureTimeSeconds,
+    recalculateEntryFields,
   ]);
 
   const checkOut = useCallback(async () => {
     if (!currentUser || !isAuthenticated) return;
 
-    const today = new Date().toISOString().split("T")[0];
     const now = new Date();
+    const today = getLocalDateString(now);
     const timeString = ensureTimeSeconds(now.toTimeString().split(" ")[0]);
 
     try {
@@ -293,9 +301,16 @@ export const TimeTrackerProvider = ({ children }) => {
         return;
       }
 
+      const existingIntervals = parseIntervals(todayEntry.intervals);
+      const hasOpen = existingIntervals.some((interval) => interval.in && !interval.out);
+      if (!hasOpen) {
+        showAlert("Today's shift is already checked out.", "info");
+        return;
+      }
+
       // Immutable update of intervals
-      const updatedIntervals = todayEntry.intervals.map((interval, index) => {
-        if (index === todayEntry.intervals.length - 1 && !interval.out) {
+      const updatedIntervals = existingIntervals.map((interval, index) => {
+        if (index === existingIntervals.length - 1 && !interval.out) {
           return { ...interval, out: timeString };
         }
         return interval;

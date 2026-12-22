@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useTimeTracker } from '../context/TimeTrackerContext';
+import { useUserPreferences } from '../context/UserPreferencesContext';
 import { applyBreakToIntervals } from '../hooks/useCalculations';
 import ModalShell, { useSheetClose } from './ModalShell';
 import AlertModal from './AlertModal';
@@ -17,6 +18,8 @@ function BreakCancelBtn() {
 
 function AddBreakModal({ onClose }) {
   const { entries, formatDate, updateEntry } = useTimeTracker();
+  const { appStyle } = useUserPreferences();
+  const isRedesigned = Boolean(appStyle && appStyle !== 'classic');
   const [selectedDate, setSelectedDate] = useState(formatDate(new Date()));
   const [breakStart, setBreakStart] = useState('');
   const [breakEnd, setBreakEnd] = useState('');
@@ -73,14 +76,18 @@ function AddBreakModal({ onClose }) {
 
   return (
     <>
-      <ModalShell onClose={onClose} closeOnOverlay={false} contentClassName="add-break-modal" title="Add Break">
+      <ModalShell onClose={onClose} closeOnOverlay={false} contentClassName="add-break-modal" title="Add Break" showCloseButton={!isRedesigned}>
         <div className="modal-header">
           <h2>Add Break</h2>
         </div>
         <div className="modal-body bento-modal-grid">
           
           <div className="bento-modal-card full-width">
-            <div className="bento-modal-card-label">📅 Date</div>
+            <div className="bento-modal-card-label">
+              {isRedesigned ? (
+                <><i className="fa-solid fa-calendar-day tt-modal-label-icon" aria-hidden="true" />Date</>
+              ) : '📅 Date'}
+            </div>
             <input
               type="date"
               className="bento-modal-card-input"
@@ -90,12 +97,16 @@ function AddBreakModal({ onClose }) {
           </div>
 
           <div className="bento-modal-card">
-            <div className="bento-modal-card-label">☕ Break Start</div>
+            <div className="bento-modal-card-label">
+              {isRedesigned ? (
+                <><i className="fa-solid fa-mug-hot tt-modal-label-icon" aria-hidden="true" />Break Start</>
+              ) : '☕ Break Start'}
+            </div>
             <input
               type="text"
               inputMode="numeric"
               placeholder="HH:MM:SS"
-              className="bento-modal-card-input"
+              className={`bento-modal-card-input${isRedesigned ? ' tt-mono' : ''}`}
               value={breakStart || ''}
               onChange={(e) => setBreakStart(formatTimeTyping(e.target.value))}
               onKeyDown={(e) => handleTimeKeyDown(e, breakStart || '', setBreakStart)}
@@ -108,12 +119,16 @@ function AddBreakModal({ onClose }) {
           </div>
 
           <div className="bento-modal-card">
-            <div className="bento-modal-card-label">✅ Break End</div>
+            <div className="bento-modal-card-label">
+              {isRedesigned ? (
+                <><i className="fa-solid fa-circle-check tt-modal-label-icon" aria-hidden="true" />Break End</>
+              ) : '✅ Break End'}
+            </div>
             <input
               type="text"
               inputMode="numeric"
               placeholder="HH:MM:SS"
-              className="bento-modal-card-input"
+              className={`bento-modal-card-input${isRedesigned ? ' tt-mono' : ''}`}
               value={breakEnd || ''}
               onChange={(e) => setBreakEnd(formatTimeTyping(e.target.value))}
               onKeyDown={(e) => handleTimeKeyDown(e, breakEnd || '', setBreakEnd)}
@@ -126,7 +141,11 @@ function AddBreakModal({ onClose }) {
           </div>
 
           <div className="bento-modal-card full-width">
-            <div className="bento-modal-card-label">📝 Notes</div>
+            <div className="bento-modal-card-label">
+              {isRedesigned ? (
+                <><i className="fa-solid fa-note-sticky tt-modal-label-icon" aria-hidden="true" />Notes</>
+              ) : '📝 Notes'}
+            </div>
             <input
               type="text"
               className="bento-modal-card-input"
@@ -139,13 +158,14 @@ function AddBreakModal({ onClose }) {
         </div>
         <div className="modal-footer">
           <BreakCancelBtn />
-          <button className="btn-primary bento-modal-btn-glow" onClick={handleSave}>
+          <button type="button" className="btn-primary bento-modal-btn-glow" onClick={handleSave}>
             Save Break
           </button>
         </div>
       </ModalShell>
       {alertModal.isOpen && (
         <AlertModal
+          isOpen={alertModal.isOpen}
           message={alertModal.message}
           type={alertModal.type}
           onClose={() => setAlertModal({ ...alertModal, isOpen: false })}

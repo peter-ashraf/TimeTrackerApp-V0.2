@@ -47,14 +47,33 @@ function AlertModal({
 
   if (appStyle && appStyle !== 'classic') {
     const icon = REDESIGN_ICONS[type] || REDESIGN_ICONS.info;
+    const defaultTitles = {
+      success: 'Success',
+      warning: 'Heads Up',
+      danger: 'Error',
+      error: 'Error',
+      info: 'Notice',
+    };
+    const stripped = String(title || '').replace(/^[\p{Emoji_Presentation}\p{Extended_Pictographic}\uFE0F\u2713\u2714\u2139\s]+/u, '').trim();
+    const cleanTitle = !stripped || stripped === 'Alert'
+      ? (defaultTitles[type] || 'Notice')
+      : stripped;
     return (
-      <ModalShell compact title={title} onClose={onClose} closeOnOverlay={false} showCloseButton={false} maxWidth="420px">
+      <ModalShell
+        compact
+        title={cleanTitle}
+        onClose={onClose}
+        closeOnOverlay={false}
+        showCloseButton={false}
+        overlayClassName="tt-feedback-overlay"
+        maxWidth="400px"
+      >
         <div className="tt-feedback-dialog">
           <div className={`tt-feedback-badge is-${type}`} aria-hidden="true">
             <i className={`fa-solid ${icon}`} />
           </div>
           <div>
-            <h2 className="tt-feedback-title">{title}</h2>
+            <h2 className="tt-feedback-title">{cleanTitle}</h2>
             <p className="tt-feedback-msg">{message}</p>
           </div>
           <div className="tt-feedback-actions">

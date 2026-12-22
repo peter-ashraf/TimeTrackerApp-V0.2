@@ -36,7 +36,7 @@ function ConfirmModal({
 
   if (appStyle && appStyle !== 'classic') {
     const icon = REDESIGN_ICONS[type] || REDESIGN_ICONS.info;
-    const cleanTitle = String(title || '').replace(/^[\p{Emoji_Presentation}\p{Extended_Pictographic}\uFE0F\s]+/u, '').trim() || title;
+    const cleanTitle = String(title || '').replace(/^[\p{Emoji_Presentation}\p{Extended_Pictographic}\uFE0F\u2713\u2714\u2139\s]+/u, '').trim() || title;
     const btnVariant = type === 'danger' || type === 'error'
       ? 'is-danger'
       : type === 'success'
@@ -46,7 +46,15 @@ function ConfirmModal({
           : 'is-primary';
 
     return (
-      <ModalShell compact title={cleanTitle} onClose={onCancel} closeOnOverlay={false} showCloseButton={false} maxWidth="440px">
+      <ModalShell
+        compact
+        title={cleanTitle}
+        onClose={onCancel}
+        closeOnOverlay={false}
+        showCloseButton={false}
+        overlayClassName="tt-feedback-overlay"
+        maxWidth="420px"
+      >
         <div className="tt-feedback-dialog">
           <div className={`tt-feedback-badge is-${type}`} aria-hidden="true">
             <i className={`fa-solid ${icon}`} />

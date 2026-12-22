@@ -18,6 +18,7 @@ import {
   generateReportFromTemplate,
   reportTemplates
 } from '../utils/exportUtils';
+import { getLocalDateString } from '../utils/dateUtils';
 
 import hapticFeedback from '../utils/hapticFeedback';
 
@@ -577,7 +578,7 @@ function ExportModal({ onClose }) {
 
       templateRows = dates.map(date => {
 
-        const dateStr = date.toISOString().split('T')[0];
+        const dateStr = getLocalDateString(date);
 
         const dayOfWeek = date.getDay();
 
@@ -1066,7 +1067,7 @@ function ExportModal({ onClose }) {
       XLSX.utils.book_append_sheet(workbook, worksheet, sheetName);
     });
 
-    const timestamp = new Date().toISOString().split('T')[0];
+    const timestamp = getLocalDateString();
     const filename = periodsToExport.length === 1
       ? `Timesheet_${periodsToExport[0].label.replace(/\s+/g, '_')}_${timestamp}.xlsx`
       : `Timesheet_Multiple_Periods_${timestamp}.xlsx`;

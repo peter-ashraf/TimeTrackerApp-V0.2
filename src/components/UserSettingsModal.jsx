@@ -23,7 +23,8 @@ function UserSettingsSheetCloseBtn({ className, disabled, children }) {
 function UserSettingsModal({ isOpen, onClose, defaultTab = 'username' }) {
   const { currentUser, updateProfile, updatePassword, sessionTimeout, saveSessionSettings, logout, isLoggingOut } = useSupabaseAuth();
   const { setConfirmModal } = useTimeTracker();
-  const { theme, setTheme, activeTheme } = useUserPreferences();
+  const { theme, setTheme, activeTheme, appStyle } = useUserPreferences();
+  const isRedesigned = Boolean(appStyle && appStyle !== 'classic');
   const [showLogoutModal, setShowLogoutModal] = useState(false);
 
   const [formData, setFormData] = useState({
@@ -184,7 +185,7 @@ function UserSettingsModal({ isOpen, onClose, defaultTab = 'username' }) {
     const timeoutText = timeout === 0 ? 'never expire' : `expire after ${timeout} minute${timeout !== 1 ? 's' : ''}`;
 
     showConfirmationModal(
-      '⏱️ Confirm Session Settings',
+      isRedesigned ? 'Confirm Session Settings' : '⏱️ Confirm Session Settings',
       `Are you sure you want to set your session to ${timeoutText}?\n\n${timeout === 0
         ? 'You will stay logged in until you manually log out.'
         : 'You will be automatically logged out after the specified period of inactivity.'
@@ -194,7 +195,7 @@ function UserSettingsModal({ isOpen, onClose, defaultTab = 'username' }) {
         try {
           await saveSessionSettings(timeout);
           showSuccessModal(
-            '✅ Session Settings Updated!',
+            isRedesigned ? 'Session Settings Updated' : '✅ Session Settings Updated!',
             `Your session will now ${timeoutText}.\n\n${timeout === 0
               ? 'You will stay logged in until you manually log out.'
               : 'Make sure to save your work before leaving your desk.'
@@ -215,14 +216,14 @@ function UserSettingsModal({ isOpen, onClose, defaultTab = 'username' }) {
     if (!validateUsernameForm()) return;
 
     showConfirmationModal(
-      '🔄 Confirm Username Change',
+      isRedesigned ? 'Confirm Username Change' : '🔄 Confirm Username Change',
       `Are you sure you want to change your username from "${currentUser.username}" to "${formData.newUsername}"?\n\nThis will update your profile information.`,
       async () => {
         setIsSubmitting(true);
         try {
           await updateProfile({ username: formData.newUsername });
           showSuccessModal(
-            '✅ Username Updated Successfully!',
+            isRedesigned ? 'Username Updated' : '✅ Username Updated Successfully!',
             `Your username has been changed to "${formData.newUsername}".`
           );
         } catch (error) {
@@ -240,14 +241,14 @@ function UserSettingsModal({ isOpen, onClose, defaultTab = 'username' }) {
     if (!validatePasswordForm()) return;
 
     showConfirmationModal(
-      '🔒 Confirm Password Change',
+      isRedesigned ? 'Confirm Password Change' : '🔒 Confirm Password Change',
       'Are you sure you want to change your password?\n\nYou will need to use your new password for future logins.',
       async () => {
         setIsSubmitting(true);
         try {
           await updatePassword(formData.currentPassword, formData.newPassword);
           showSuccessModal(
-            '✅ Password Updated Successfully!',
+            isRedesigned ? 'Password Updated' : '✅ Password Updated Successfully!',
             'Your password has been changed.\n\nPlease use your new password for future logins.'
           );
         } catch (error) {
@@ -260,7 +261,7 @@ function UserSettingsModal({ isOpen, onClose, defaultTab = 'username' }) {
   };
 
   return (
-    <GlassSheet onClose={onClose} title="User Settings" contentClassName="user-settings-modal">
+    <GlassSheet onClose={onClose} title="User Settings" contentClassName="user-settings-modal" showCloseButton={!isRedesigned}>
       <div className="user-settings-header">
         <div className="user-settings-icon"><i className="fa-solid fa-gear"></i> User Settings</div>
         <p className="user-settings-subtitle">Manage your account credentials and session</p>

@@ -1,5 +1,6 @@
 import React from 'react';
 import { useTimeTracker } from '../context/TimeTrackerContext';
+import { useUserPreferences } from '../context/UserPreferencesContext';
 import ModalShell from './ModalShell';
 import '../styles/view-hours-modal.css';
 import { hasWorkedTimes, isHalfDayLeave, isWorkedDay, normalizeDuration } from '../utils/entryType';
@@ -7,6 +8,8 @@ import { parseIntervals } from '../utils/timeEntrySyncPlanner';
 
 function ViewHoursModal({ onClose }) {
   const { entries, getCurrentPeriod, employee, calculateHoursWorked } = useTimeTracker();
+  const { appStyle } = useUserPreferences();
+  const isRedesigned = Boolean(appStyle && appStyle !== 'classic');
   const currentPeriod = getCurrentPeriod();
 
   // Filter entries for current period
@@ -45,24 +48,28 @@ function ViewHoursModal({ onClose }) {
   const overtime = totalHours - expectedHours;
 
   return (
-    <ModalShell onClose={onClose} closeOnOverlay={false} contentClassName="view-hours-modal">
+    <ModalShell onClose={onClose} closeOnOverlay={false} contentClassName="view-hours-modal" showCloseButton={!isRedesigned}>
       <div className="modal-header">
-        <h2>Hours Summary - {currentPeriod?.label || 'Current Period'}</h2>
+        <h2>{isRedesigned ? 'Hours Summary' : `Hours Summary - ${currentPeriod?.label || 'Current Period'}`}</h2>
+        {isRedesigned && <div className="tt-modal-subtitle">{currentPeriod?.label || 'Current Period'}</div>}
       </div>
       <div className="modal-body">
         <div className="hours-summary">
           <div className="summary-item">
             <span className="summary-label">Total Hours Worked:</span>
-            <span className="summary-value">{totalHours.toFixed(2)}h</span>
+            <span className={`summary-value${isRedesigned ? ' tt-mono' : ''}`}>{totalHours.toFixed(2)}h</span>
           </div>
           <div className="summary-item">
             <span className="summary-label">Expected Hours:</span>
-            <span className="summary-value">{expectedHours}h</span>
+            <span className={`summary-value${isRedesigned ? ' tt-mono' : ''}`}>{expectedHours}h</span>
           </div>
           <div className="summary-item">
             <span className="summary-label">Overtime:</span>
-            <span className="summary-value" style={{color: overtime >= 0 ? '#80FF00' : '#FF9696'}}>
-              {overtime.toFixed(2)}h
+            <span
+              className={`summary-value${isRedesigned ? ` tt-mono ${overtime >= 0 ? 'tt-pos' : 'tt-neg'}` : ''}`}
+              style={isRedesigned ? undefined : {color: overtime >= 0 ? '#80FF00' : '#FF9696'}}
+            >
+              {overtime > 0 && isRedesigned ? '+' : ''}{overtime.toFixed(2)}h
             </span>
           </div>
         </div>

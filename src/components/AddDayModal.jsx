@@ -3,6 +3,7 @@ import Calendar from 'react-calendar';
 import 'react-calendar/dist/Calendar.css';
 import { useTimeTracker } from '../context/TimeTrackerContext';
 import { useTimeEntry } from '../context/TimeEntryContext';
+import { useUserPreferences } from '../context/UserPreferencesContext';
 import GlassSheet from './GlassSheet';
 import { useSheetClose } from './ModalShell';
 import AlertModal from './AlertModal';
@@ -24,6 +25,8 @@ function SheetCancelBtn({ disabled }) {
 function AddDayModal({ onClose }) {
   const { entries, showAlert, updateEntry } = useTimeTracker();
   const timeEntryContext = useTimeEntry();
+  const { appStyle } = useUserPreferences();
+  const isRedesigned = Boolean(appStyle && appStyle !== 'classic');
   const [dayType, setDayType] = useState('Vacation Full Day');
   const [selectedDates, setSelectedDates] = useState([]);
   const [dayNotes, setDayNotes] = useState('');
@@ -193,15 +196,19 @@ function AddDayModal({ onClose }) {
 
   return (
     <>
-      <GlassSheet onClose={onClose} title="Request Time Off / Add Day" contentClassName="add-day-modal">
+      <GlassSheet onClose={onClose} title="Request Time Off / Add Day" contentClassName="add-day-modal" showCloseButton={!isRedesigned}>
         <div className="modal-header">
-          <h2>Request Time Off / Add Day</h2>
+          <h2>{isRedesigned ? 'Add Day / Time Off' : 'Request Time Off / Add Day'}</h2>
         </div>
         <div className="modal-body bento-modal-grid" style={{ display: 'grid' }}>
           
           {/* Day Type Selection */}
-          <div className="bento-modal-card" style={{ gridColumn: 'span 2' }}>
-            <div className="bento-modal-card-label">🏖️ Day Type</div>
+          <div className="bento-modal-card full-width" style={{ gridColumn: 'span 2' }}>
+            <div className="bento-modal-card-label">
+              {isRedesigned ? (
+                <><i className="fa-solid fa-umbrella-beach tt-modal-label-icon" aria-hidden="true" />Day Type</>
+              ) : '🏖️ Day Type'}
+            </div>
             <CustomSelect
               id="add-day-type-select"
               name="dayType"
@@ -233,8 +240,15 @@ function AddDayModal({ onClose }) {
 
           {/* Calendar Selection (Full width for legibility) */}
           <div className="bento-modal-card full-width">
-            <div className="bento-modal-card-label">📅 Select Dates</div>
-            <div style={{ background: 'rgba(0,0,0,0.2)', padding: '16px', borderRadius: '16px', marginBottom: '16px' }}>
+            <div className="bento-modal-card-label">
+              {isRedesigned ? (
+                <><i className="fa-solid fa-calendar-days tt-modal-label-icon" aria-hidden="true" />Select Dates</>
+              ) : '📅 Select Dates'}
+            </div>
+            <div
+              className={isRedesigned ? 'tt-calendar-wrap' : undefined}
+              style={isRedesigned ? undefined : { background: 'rgba(0,0,0,0.2)', padding: '16px', borderRadius: '16px', marginBottom: '16px' }}
+            >
               <Calendar
                 className="add-day-calendar bento-calendar"
                 onClickDay={handleDateToggle}
@@ -243,19 +257,25 @@ function AddDayModal({ onClose }) {
               />
             </div>
             
-            <div className="bento-modal-card-label">🎯 Selected Dates ({selectedDates.length})</div>
+            <div className="bento-modal-card-label" style={isRedesigned ? { marginTop: '14px' } : undefined}>
+              {isRedesigned ? (
+                <><i className="fa-solid fa-check-double tt-modal-label-icon" aria-hidden="true" />Selected Dates ({selectedDates.length})</>
+              ) : `🎯 Selected Dates (${selectedDates.length})`}
+            </div>
             <div className="selected-dates-summary" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
               {selectedDates.length > 0 ? (
                 selectedDates.map((date) => (
                   <button
                     type="button"
                     key={date}
-                    className="selected-date-chip"
+                    className={`selected-date-chip${isRedesigned ? ' tt-date-chip tt-mono' : ''}`}
                     onClick={() => setSelectedDates((currentDates) => currentDates.filter((selectedDate) => selectedDate !== date))}
                     title={`Remove ${date}`}
-                    style={{ background: 'rgba(16, 185, 129, 0.2)', color: 'var(--color-success)', border: '1px solid rgba(16, 185, 129, 0.4)', borderRadius: '16px', padding: '6px 12px', fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer' }}
+                    style={isRedesigned ? undefined : { background: 'rgba(16, 185, 129, 0.2)', color: 'var(--color-success)', border: '1px solid rgba(16, 185, 129, 0.4)', borderRadius: '16px', padding: '6px 12px', fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer' }}
                   >
-                    {date} ✕
+                    {isRedesigned ? (
+                      <>{date} <i className="fa-solid fa-xmark" aria-hidden="true" /></>
+                    ) : `${date} ✕`}
                   </button>
                 ))
               ) : (
@@ -265,8 +285,12 @@ function AddDayModal({ onClose }) {
           </div>
 
           {/* Notes (Moved to the bottom) */}
-          <div className="bento-modal-card" style={{ gridColumn: 'span 2' }}>
-            <div className="bento-modal-card-label">📝 Notes (optional)</div>
+          <div className="bento-modal-card full-width" style={{ gridColumn: 'span 2' }}>
+            <div className="bento-modal-card-label">
+              {isRedesigned ? (
+                <><i className="fa-solid fa-note-sticky tt-modal-label-icon" aria-hidden="true" />Notes (optional)</>
+              ) : '📝 Notes (optional)'}
+            </div>
             <textarea
               className="bento-modal-card-input"
               placeholder="Add notes..."
@@ -281,7 +305,7 @@ function AddDayModal({ onClose }) {
 
         <div className="modal-footer">
           <SheetCancelBtn disabled={isSaving} />
-          <button className="btn btn-primary" onClick={handleSave} disabled={isSaving}>
+          <button type="button" className="btn btn-primary" onClick={handleSave} disabled={isSaving}>
             {isSaving ? 'Adding...' : `Add ${selectedDates.length === 1 ? 'Day' : 'Days'}`}
           </button>
         </div>

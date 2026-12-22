@@ -1308,25 +1308,50 @@ html[data-style="atelier"] .bento-input:focus {
 }
 
 /* ============================================================================
-   MODAL / SHEET SYSTEM (Style-adapted, zero Glisse dependency)
+   MODAL / SHEET SYSTEM — High-Specificity Redesign (Defeats Legacy ID !important)
+   Strictly scoped under html[data-redesign="on"] so Classic stays 100% untouched
    ============================================================================ */
-.tt-modal-overlay {
+html[data-redesign="on"] body #bento-modal-overlay-id.tt-modal-overlay,
+html[data-redesign="on"] .tt-modal-overlay {
   position: fixed !important;
   inset: 0 !important;
-  z-index: 2000 !important;
-  background: rgba(15, 23, 42, 0.45) !important;
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  z-index: 10000 !important;
+  background: rgba(15, 23, 42, 0.48) !important;
+  background-color: rgba(15, 23, 42, 0.48) !important;
+  backdrop-filter: blur(6px) !important;
+  -webkit-backdrop-filter: blur(6px) !important;
   display: flex !important;
-  align-items: flex-end;
-  justify-content: center;
-  padding: 0;
+  align-items: flex-end !important;
+  justify-content: center !important;
+  padding: 0 !important;
+  overflow: hidden !important;
   opacity: 0;
-  animation: ttOverlayIn 220ms ease forwards;
+  animation: ttOverlayIn 200ms ease forwards !important;
 }
 
-.tt-modal-overlay.is-closing {
-  animation: ttOverlayOut 220ms ease forwards;
+html[data-redesign="on"][data-theme="light"] body #bento-modal-overlay-id.tt-modal-overlay {
+  background: rgba(15, 23, 42, 0.32) !important;
+  background-color: rgba(15, 23, 42, 0.32) !important;
+}
+
+/* Kill legacy bento-modals.css ::before double scrim */
+html[data-redesign="on"] body #bento-modal-overlay-id.tt-modal-overlay::before,
+html[data-redesign="on"] body .bento-modal-overlay.tt-modal-overlay::before {
+  display: none !important;
+  content: none !important;
+}
+
+/* Feedback dialogs (Alert/Confirm/Validation/Logout) always sit above sheets */
+html[data-redesign="on"] body #bento-modal-overlay-id.tt-feedback-overlay,
+html[data-redesign="on"] body #bento-modal-overlay-id.confirm-modal-overlay,
+html[data-redesign="on"] body #bento-modal-overlay-id.tt-modal-overlay:has(.tt-modal-sheet--compact) {
+  z-index: 10020 !important;
+  align-items: center !important;
+  padding: 20px 16px !important;
+}
+
+html[data-redesign="on"] body #bento-modal-overlay-id.tt-modal-overlay.is-closing {
+  animation: ttOverlayOut 190ms ease forwards !important;
 }
 
 @keyframes ttOverlayIn {
@@ -1342,198 +1367,918 @@ html[data-redesign="on"] .tt-btn {
   white-space: nowrap;
 }
 
-html[data-redesign="on"] .tt-modal-sheet {
+html[data-redesign="on"] .tt-btn--completed,
+html[data-redesign="on"] .tt-btn--completed:disabled {
+  background: var(--tt-ok-soft) !important;
+  color: var(--tt-ok) !important;
+  border: 1px solid color-mix(in srgb, var(--tt-ok) 32%, transparent) !important;
+  opacity: 1 !important;
+  cursor: default !important;
+  box-shadow: none !important;
+}
+
+html[data-redesign="on"] .tt-shift-done-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 9999px;
+  background: var(--tt-ok-soft);
+  color: var(--tt-ok);
+  border: 1px solid color-mix(in srgb, var(--tt-ok) 28%, transparent);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+html[data-redesign="on"] .tt-shift-done-badge.is-banner {
+  padding: 2px 8px;
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+html[data-redesign="on"] .tt-sl-btn-done,
+html[data-redesign="on"] .tt-sl-btn-done:disabled {
+  flex: 1;
+  padding: 8px 12px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid color-mix(in srgb, var(--tt-ok) 34%, transparent);
+  background: var(--tt-ok-soft);
+  color: var(--tt-ok);
+  cursor: default;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+/* Base sheet container (defeats #bento-modal-overlay-id .modal-content) */
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet,
+html[data-redesign="on"] body .bento-modal-overlay .modal-content.tt-modal-sheet {
   background: var(--tt-surface) !important;
   background-color: var(--tt-surface) !important;
+  background-image: none !important;
   color: var(--tt-text) !important;
   opacity: 1 !important;
+  mix-blend-mode: normal !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   border: 1px solid var(--tt-border-strong) !important;
   box-shadow: var(--tt-shadow-lg) !important;
-  width: 100%;
-  max-height: 90dvh;
+  width: 100% !important;
+  max-height: 90dvh !important;
   display: flex !important;
   flex-direction: column !important;
   overflow: hidden !important;
-  position: relative;
+  position: relative !important;
+  margin: 0 auto !important;
   border-radius: var(--tt-r-sheet) var(--tt-r-sheet) 0 0 !important;
-  padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  padding: 0 0 max(12px, env(safe-area-inset-bottom, 0px)) 0 !important;
+  font-family: var(--font-family-base) !important;
   transform: translateY(28px);
-  animation: ttSheetUp 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: ttSheetUp 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
 }
 
-.tt-modal-sheet.is-closing {
-  animation: ttSheetDown 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet.is-closing,
+html[data-redesign="on"] body .bento-modal-overlay .modal-content.tt-modal-sheet.is-closing {
+  animation: ttSheetDown 200ms cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+}
+
+/* Compact feedback dialogs centered on BOTH mobile and desktop */
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet.tt-modal-sheet--compact {
+  width: min(calc(100vw - 32px), 420px) !important;
+  max-width: 420px !important;
+  border-radius: var(--tt-r-sheet) !important;
+  padding-bottom: 0 !important;
+  transform: scale(0.96);
+  animation: ttDialogIn 210ms cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+}
+
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet.tt-modal-sheet--compact.is-closing {
+  animation: ttDialogOut 170ms cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+}
+
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet.tt-modal-sheet--compact .tt-sheet-handle-wrap {
+  display: none !important;
 }
 
 @keyframes ttSheetUp {
-  from { transform: translateY(36px); opacity: 0.9; }
+  from { transform: translateY(36px); opacity: 0.92; }
   to { transform: translateY(0); opacity: 1; }
 }
 @keyframes ttSheetDown {
   from { transform: translateY(0); opacity: 1; }
   to { transform: translateY(42px); opacity: 0; }
 }
-
-/* Sage: Detached floating card sheet on mobile */
-html[data-style="sage"] .tt-modal-overlay {
-  padding: 12px;
-}
-html[data-style="sage"] .tt-modal-sheet {
-  border-radius: var(--tt-r-sheet) !important;
-  margin-bottom: max(4px, env(safe-area-inset-bottom, 0px));
-}
-
-/* Atelier: Centered editorial dialog */
-html[data-style="atelier"] .tt-modal-overlay {
-  align-items: center !important;
-  padding: 16px;
-}
-html[data-style="atelier"] .tt-modal-sheet {
-  border-radius: 14px !important;
-  transform: scale(0.96);
-  animation: ttDialogIn 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-html[data-style="atelier"] .tt-modal-sheet.is-closing {
-  animation: ttDialogOut 200ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-html[data-style="atelier"] .tt-sheet-handle-wrap {
-  display: none !important;
-}
-html[data-style="atelier"] .modal-header h2,
-html[data-style="atelier"] .spoke-header-title {
-  font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif !important;
-  font-weight: 600 !important;
-}
-
-/* Desktop centered rounded dialogs for all styles */
-@media (min-width: 769px) {
-  .tt-modal-overlay {
-    align-items: center !important;
-    padding: 20px;
-  }
-  .tt-modal-sheet {
-    border-radius: var(--tt-r-sheet) !important;
-    max-height: 86dvh;
-    animation: ttDialogIn 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  }
-  .tt-modal-sheet.is-closing {
-    animation: ttDialogOut 200ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  }
-  .tt-sheet-handle-wrap {
-    display: none !important;
-  }
-}
-
 @keyframes ttDialogIn {
-  from { opacity: 0; transform: scale(0.96) translateY(8px); }
+  from { opacity: 0; transform: scale(0.95) translateY(8px); }
   to { opacity: 1; transform: scale(1) translateY(0); }
 }
 @keyframes ttDialogOut {
   from { opacity: 1; transform: scale(1) translateY(0); }
-  to { opacity: 0; transform: scale(0.96) translateY(8px); }
+  to { opacity: 0; transform: scale(0.95) translateY(8px); }
 }
 
-.tt-sheet-handle-wrap {
-  display: flex;
-  justify-content: center;
-  padding: 10px 0 4px;
+/* Desktop centered dialogs for ALL 4 styles */
+@media (min-width: 769px) {
+  html[data-redesign="on"] body #bento-modal-overlay-id.tt-modal-overlay {
+    align-items: center !important;
+    padding: 20px !important;
+  }
+  html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet {
+    border-radius: var(--tt-r-sheet) !important;
+    max-height: 86dvh !important;
+    padding-bottom: 0 !important;
+    animation: ttDialogIn 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+  }
+  html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet.is-closing {
+    animation: ttDialogOut 180ms cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+  }
+  html[data-redesign="on"] body #bento-modal-overlay-id .tt-sheet-handle-wrap {
+    display: none !important;
+  }
+}
+
+/* Handle & Close button */
+html[data-redesign="on"] body #bento-modal-overlay-id .tt-sheet-handle-wrap {
+  display: flex !important;
+  justify-content: center !important;
+  padding: 10px 0 4px !important;
   cursor: grab;
   flex-shrink: 0;
+  background: transparent !important;
 }
 
-.tt-sheet-handle {
-  width: 36px;
-  height: 4px;
-  border-radius: 9999px;
-  background: var(--tt-border-strong);
+html[data-redesign="on"] body #bento-modal-overlay-id .tt-sheet-handle {
+  width: 36px !important;
+  height: 4px !important;
+  border-radius: 9999px !important;
+  background: var(--tt-border-strong) !important;
 }
 
-.tt-sheet-done-btn {
-  position: absolute;
-  top: 12px;
-  right: 14px;
-  border: 1px solid var(--tt-border);
-  background: var(--tt-surface-2);
-  color: var(--tt-text);
-  border-radius: 9999px;
-  padding: 5px 12px;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  z-index: 5;
+html[data-redesign="on"] body #bento-modal-overlay-id .sheet-close-btn.tt-sheet-done-btn {
+  position: absolute !important;
+  top: 12px !important;
+  right: 14px !important;
+  border: 1px solid var(--tt-border) !important;
+  background: var(--tt-surface-2) !important;
+  color: var(--tt-accent) !important;
+  border-radius: 9999px !important;
+  padding: 5px 12px !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  z-index: 10 !important;
 }
 
-/* Override legacy dark modal styles globally inside ModalShell */
-.tt-modal-sheet .modal-header,
-.tt-modal-sheet .spoke-header {
+/* Universal Modal Header / Body / Footer overrides */
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .modal-header,
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .spoke-header {
   background: var(--tt-surface) !important;
+  background-color: var(--tt-surface) !important;
   border-bottom: 1px solid var(--tt-divider) !important;
   color: var(--tt-text) !important;
-  padding: 12px 18px !important;
+  padding: 14px 20px !important;
+  flex-shrink: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 2px !important;
 }
 
-.tt-modal-sheet .modal-body,
-.tt-modal-sheet .spoke-content {
-  background: var(--tt-surface) !important;
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .modal-header h2,
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .modal-header h3,
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .spoke-header-title {
+  margin: 0 !important;
+  padding: 0 !important;
+  width: 100% !important;
+  text-align: left !important;
+  font-size: 1.25rem !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.025em !important;
   color: var(--tt-text) !important;
+  line-height: 1.2 !important;
 }
 
-.tt-modal-sheet .modal-footer,
-.tt-modal-sheet .spoke-footer {
+html[data-redesign="on"] .tt-modal-subtitle {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--tt-text-3);
+}
+
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .modal-body,
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .spoke-content {
   background: var(--tt-surface) !important;
-  border-top: 1px solid var(--tt-divider) !important;
+  background-color: var(--tt-surface) !important;
+  color: var(--tt-text) !important;
+  padding: 16px 20px 20px !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch !important;
 }
 
-.tt-modal-sheet .bento-modal-card,
-.tt-modal-sheet .spoke-card,
-.tt-modal-sheet .ios-inset-group,
-.tt-modal-sheet .current-info-card,
-.tt-modal-sheet .info-card {
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .modal-body.bento-modal-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+  align-content: start !important;
+}
+
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .modal-footer,
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .modal-actions,
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .spoke-footer,
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .form-actions {
+  background: var(--tt-surface) !important;
+  background-color: var(--tt-surface) !important;
+  border-top: 1px solid var(--tt-divider) !important;
+  padding: 14px 20px !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 10px !important;
+  flex-shrink: 0 !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+}
+
+@media (max-width: 768px) {
+  html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .modal-footer {
+    display: flex !important;
+  }
+  html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet.vacation-details-modal .modal-footer {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+  html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .modal-footer .modal-actions {
+    padding: 0 !important;
+    border-top: 0 !important;
+  }
+}
+
+/* Inner bento-modal-card / spoke-card / label overrides */
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .bento-modal-card,
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .spoke-card,
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .current-info-card,
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .info-card {
   background: var(--tt-surface-2) !important;
   border: 1px solid var(--tt-border) !important;
+  border-radius: var(--tt-r-card) !important;
   color: var(--tt-text) !important;
+  box-shadow: none !important;
+  padding: 14px !important;
+}
+
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .bento-modal-card-label {
+  color: var(--tt-text-3) !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.06em !important;
+  text-transform: uppercase !important;
+  margin-bottom: 8px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+}
+
+html[data-redesign="on"] .tt-modal-label-icon {
+  color: var(--tt-accent);
+  font-size: 11.5px;
+}
+
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .tt-interval-card {
+  background: var(--tt-surface) !important;
+  border: 1px solid var(--tt-border) !important;
+  border-radius: calc(var(--tt-r-card) - 4px) !important;
+}
+
+html[data-redesign="on"] .tt-session-title {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--tt-text-3);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 8px;
+}
+
+html[data-redesign="on"] .tt-field-sublabel {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--tt-text-2);
+  margin-bottom: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html[data-redesign="on"] .tt-break-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  gap: 7px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--tt-accent);
+  background: var(--tt-accent-soft);
+  border: 1px solid color-mix(in srgb, var(--tt-accent) 24%, transparent);
+  padding: 5px 12px;
+  border-radius: 9999px;
+}
+
+html[data-redesign="on"] .tt-interval-remove-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, var(--tt-danger) 24%, transparent);
+  background: var(--tt-danger-soft);
+  color: var(--tt-danger);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 11px;
+}
+
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet.edit-entry-modal .add-break-btn {
+  width: 100% !important;
+  padding: 11px 14px !important;
+  background: transparent !important;
+  color: var(--tt-accent) !important;
+  border: 1.5px dashed color-mix(in srgb, var(--tt-accent) 42%, transparent) !important;
+  border-radius: var(--tt-r-btn) !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  cursor: pointer !important;
+  margin-bottom: 0 !important;
+}
+
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet.edit-entry-modal .add-break-btn:hover {
+  background: var(--tt-accent-soft) !important;
+  border-style: solid !important;
+}
+
+/* Modal Inputs / Textareas / Selects */
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet input[type="text"],
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet input[type="time"],
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet input[type="date"],
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet input[type="number"],
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet input[type="password"],
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet select,
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet textarea,
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .form-control,
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .bento-modal-card-input:not(.custom-select-container) {
+  background: var(--tt-surface) !important;
+  border: 1px solid var(--tt-border-strong) !important;
+  border-radius: var(--tt-r-btn) !important;
+  color: var(--tt-text) !important;
+  padding: 11px 13px !important;
+  font-size: 14.5px !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+  outline: none !important;
+  transition: border-color 150ms ease, box-shadow 150ms ease !important;
+}
+
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet input:focus,
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet select:focus,
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet textarea:focus,
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .form-control:focus,
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .bento-modal-card-input:focus {
+  border-color: var(--tt-accent) !important;
+  box-shadow: 0 0 0 3px var(--tt-accent-soft) !important;
+}
+
+/* CustomSelect inside redesigned modals */
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .custom-select-container {
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
   box-shadow: none !important;
 }
 
-.tt-modal-sheet .btn-primary,
-.tt-modal-sheet .spoke-btn-primary,
-.tt-modal-sheet .bento-modal-btn-glow {
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .custom-select-trigger {
+  background: var(--tt-surface) !important;
+  border: 1px solid var(--tt-border-strong) !important;
+  border-radius: var(--tt-r-btn) !important;
+  color: var(--tt-text) !important;
+  padding: 11px 13px !important;
+  font-size: 14.5px !important;
+  font-weight: 600 !important;
+}
+
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .custom-select-container.open .custom-select-trigger {
+  border-color: var(--tt-accent) !important;
+  box-shadow: 0 0 0 3px var(--tt-accent-soft) !important;
+}
+
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .custom-select-dropdown {
+  background: var(--tt-surface) !important;
+  border: 1px solid var(--tt-border-strong) !important;
+  border-radius: var(--tt-r-card) !important;
+  box-shadow: var(--tt-shadow-lg) !important;
+}
+
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .custom-select-option {
+  color: var(--tt-text-2) !important;
+  font-size: 14px !important;
+  padding: 11px 14px !important;
+}
+
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .custom-select-option:hover,
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .custom-select-option:active {
+  background: var(--tt-surface-2) !important;
+  color: var(--tt-text) !important;
+}
+
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .custom-select-option.selected {
+  color: var(--tt-accent) !important;
+  background: var(--tt-accent-soft) !important;
+}
+
+/* Modal Buttons (Defeats neon cyan bento-modal-btn-glow) */
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .btn,
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .btn-primary,
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .btn-secondary,
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .bento-modal-btn-glow,
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .bento-modal-btn-outline {
+  border-radius: var(--tt-r-btn) !important;
+  padding: 12px 16px !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  box-shadow: none !important;
+  background-image: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  cursor: pointer !important;
+}
+
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .btn-primary,
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .spoke-btn-primary,
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .bento-modal-btn-glow {
   background: var(--tt-accent) !important;
   color: var(--tt-accent-fg) !important;
   border: 0 !important;
-  box-shadow: none !important;
+  flex: 1 1 auto !important;
 }
 
-.tt-modal-sheet .btn-secondary,
-.tt-modal-sheet .spoke-btn-outline,
-.tt-modal-sheet .spoke-done-btn,
-.tt-modal-sheet .bento-modal-btn-outline {
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .btn-secondary,
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .spoke-btn-outline,
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .spoke-done-btn,
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .bento-modal-btn-outline {
   background: var(--tt-surface-2) !important;
   color: var(--tt-text) !important;
   border: 1px solid var(--tt-border-strong) !important;
+  flex: 0 0 auto !important;
+  min-width: 96px !important;
 }
 
-.tt-modal-sheet .form-control,
-.tt-modal-sheet .bento-modal-card-input,
-.tt-modal-sheet .ios-time-pill-input,
-.tt-modal-sheet .ios-number-pill-input {
+/* ============================================================================
+   DISTINCT MODAL PERSONALITIES — 4 Styles
+   ============================================================================ */
+
+/* 1. DAYBREAK: iOS grouped inset sections (--tt-bg body + elevated --tt-surface cards) */
+html[data-redesign="on"][data-style="daybreak"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet:not(.tt-modal-sheet--compact) .modal-body {
+  background: var(--tt-bg) !important;
+  background-color: var(--tt-bg) !important;
+}
+html[data-redesign="on"][data-style="daybreak"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .bento-modal-card:not(.tt-interval-card),
+html[data-redesign="on"][data-style="daybreak"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .current-info-card,
+html[data-redesign="on"][data-style="daybreak"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .info-card {
   background: var(--tt-surface) !important;
-  border: 1px solid var(--tt-border-strong) !important;
-  color: var(--tt-text) !important;
+  border: 1px solid var(--tt-border) !important;
+  border-radius: 22px !important;
+  padding: 15px 16px !important;
+}
+html[data-redesign="on"][data-style="daybreak"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .tt-interval-card {
+  background: var(--tt-surface-2) !important;
+  border: 1px solid var(--tt-border) !important;
+  border-radius: 16px !important;
+}
+html[data-redesign="on"][data-style="daybreak"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .modal-header {
+  padding: 14px 20px 12px !important;
+}
+
+/* 2. ATELIER: Warm editorial centered dialog, serif titles, flush hairlines, underlined inputs */
+html[data-redesign="on"][data-style="atelier"] body #bento-modal-overlay-id.tt-modal-overlay {
+  align-items: center !important;
+  padding: 18px !important;
+}
+html[data-redesign="on"][data-style="atelier"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet {
+  border-radius: 14px !important;
+  padding-bottom: 0 !important;
+  max-width: min(calc(100vw - 28px), 540px) !important;
+  transform: scale(0.96);
+  animation: ttDialogIn 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+}
+html[data-redesign="on"][data-style="atelier"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet.is-closing {
+  animation: ttDialogOut 180ms cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+}
+html[data-redesign="on"][data-style="atelier"] body #bento-modal-overlay-id .tt-sheet-handle-wrap {
+  display: none !important;
+}
+html[data-redesign="on"][data-style="atelier"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .modal-header h2,
+html[data-redesign="on"][data-style="atelier"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .spoke-header-title,
+html[data-redesign="on"][data-style="atelier"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .ios-calc-title {
+  font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.015em !important;
+}
+html[data-redesign="on"][data-style="atelier"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .modal-body.bento-modal-grid {
+  gap: 0 !important;
+  padding: 4px 22px 14px !important;
+}
+html[data-redesign="on"][data-style="atelier"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .bento-modal-card:not(.tt-interval-card) {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--tt-divider) !important;
+  border-radius: 0 !important;
+  padding: 16px 0 !important;
+}
+html[data-redesign="on"][data-style="atelier"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .bento-modal-card:not(.tt-interval-card):last-child {
+  border-bottom: 0 !important;
+}
+html[data-redesign="on"][data-style="atelier"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .tt-interval-card {
+  background: var(--tt-surface-2) !important;
+  border: 1px solid var(--tt-divider) !important;
+  border-radius: 10px !important;
+}
+html[data-redesign="on"][data-style="atelier"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet input[type="text"],
+html[data-redesign="on"][data-style="atelier"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet input[type="date"],
+html[data-redesign="on"][data-style="atelier"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet input[type="password"],
+html[data-redesign="on"][data-style="atelier"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet textarea,
+html[data-redesign="on"][data-style="atelier"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .form-control,
+html[data-redesign="on"][data-style="atelier"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .custom-select-trigger {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1.5px solid var(--tt-border-strong) !important;
+  border-radius: 0 !important;
+  padding: 9px 2px !important;
+}
+html[data-redesign="on"][data-style="atelier"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet input:focus,
+html[data-redesign="on"][data-style="atelier"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet textarea:focus,
+html[data-redesign="on"][data-style="atelier"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .form-control:focus,
+html[data-redesign="on"][data-style="atelier"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .custom-select-container.open .custom-select-trigger {
+  border-bottom-color: var(--tt-accent) !important;
   box-shadow: none !important;
 }
 
-.tt-modal-sheet .ios-hero-value,
-.tt-modal-sheet .ios-row-value,
-.tt-modal-sheet .spoke-row-label {
-  color: var(--tt-text) !important;
+/* 3. SAGE: Soft botanical detached floating sheet with sage-tinted headers & labels */
+html[data-redesign="on"][data-style="sage"] body #bento-modal-overlay-id.tt-modal-overlay {
+  padding: 12px !important;
+}
+html[data-redesign="on"][data-style="sage"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet {
+  border-radius: 24px !important;
+  margin-bottom: max(4px, env(safe-area-inset-bottom, 0px)) !important;
+}
+html[data-redesign="on"][data-style="sage"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .modal-header,
+html[data-redesign="on"][data-style="sage"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .spoke-header {
+  background: color-mix(in srgb, var(--tt-accent-soft) 55%, var(--tt-surface)) !important;
+  background-color: color-mix(in srgb, var(--tt-accent-soft) 55%, var(--tt-surface)) !important;
+}
+html[data-redesign="on"][data-style="sage"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .bento-modal-card-label {
+  color: var(--tt-accent) !important;
+}
+html[data-redesign="on"][data-style="sage"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .bento-modal-card:not(.tt-interval-card) {
+  background: var(--tt-surface-2) !important;
+  border: 1px solid color-mix(in srgb, var(--tt-accent) 14%, var(--tt-border)) !important;
+  border-radius: 18px !important;
 }
 
-.tt-modal-sheet .ios-hero-label,
-.tt-modal-sheet .ios-row-label,
-.tt-modal-sheet .spoke-row-hint,
-.tt-modal-sheet .spoke-section-label {
+/* 4. SLATE: Pro studio crisp modal, sharp 10-12px geometry, uppercase monospace labels */
+html[data-redesign="on"][data-style="slate"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet {
+  border-radius: 14px 14px 0 0 !important;
+}
+@media (min-width: 769px) {
+  html[data-redesign="on"][data-style="slate"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet {
+    border-radius: 14px !important;
+  }
+}
+html[data-redesign="on"][data-style="slate"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet.tt-modal-sheet--compact {
+  border-radius: 12px !important;
+}
+html[data-redesign="on"][data-style="slate"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .modal-header,
+html[data-redesign="on"][data-style="slate"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .spoke-header {
+  background: var(--tt-surface-2) !important;
+  background-color: var(--tt-surface-2) !important;
+}
+html[data-redesign="on"][data-style="slate"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .bento-modal-card-label,
+html[data-redesign="on"][data-style="slate"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .tt-session-title {
+  font-family: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace !important;
+  font-size: 10.5px !important;
+  letter-spacing: 0.08em !important;
+}
+html[data-redesign="on"][data-style="slate"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .bento-modal-card:not(.tt-interval-card) {
+  background: var(--tt-surface-2) !important;
+  border: 1px solid var(--tt-border-strong) !important;
+  border-radius: 10px !important;
+}
+html[data-redesign="on"][data-style="slate"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .tt-interval-card {
+  background: var(--tt-surface) !important;
+  border: 1px solid var(--tt-border-strong) !important;
+  border-radius: 8px !important;
+}
+html[data-redesign="on"][data-style="slate"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .btn,
+html[data-redesign="on"][data-style="slate"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .btn-primary,
+html[data-redesign="on"][data-style="slate"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .btn-secondary,
+html[data-redesign="on"][data-style="slate"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .bento-modal-btn-glow,
+html[data-redesign="on"][data-style="slate"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .bento-modal-btn-outline {
+  border-radius: 8px !important;
+}
+
+/* ============================================================================
+   MODAL-SPECIFIC OVERRIDES (LeaveCalculator, AddDay, ViewHours, OT, Vacation, UserSettings)
+   ============================================================================ */
+
+/* LeaveCalculator: bridge --calc-* variables to --tt-* semantic tokens */
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet.leave-calculator-modal {
+  --calc-sheet-bg: var(--tt-surface);
+  --calc-sheet-sheen: none;
+  --calc-sheet-border: var(--tt-border-strong);
+  --calc-sheet-shadow: var(--tt-shadow-lg);
+  --calc-group-bg: var(--tt-surface-2);
+  --calc-group-border: var(--tt-border);
+  --calc-control-bg: var(--tt-surface);
+  --calc-seg-track: var(--tt-surface-3);
+  --calc-sep: var(--tt-divider);
+  --calc-text: var(--tt-text);
+  --calc-text-muted: var(--tt-text-2);
+  --calc-text-dim: var(--tt-text-3);
+  --calc-accent: var(--tt-accent);
+  --calc-accent-bg: var(--tt-accent-soft);
+  --calc-accent-border: color-mix(in srgb, var(--tt-accent) 30%, transparent);
+  --calc-accent-ring: var(--tt-accent-soft);
+  --calc-pos: var(--tt-ok);
+  --calc-neg: var(--tt-danger);
+  --calc-warn: var(--tt-warn);
+  --calc-handle: var(--tt-border-strong);
+  background: var(--tt-surface) !important;
+  background-color: var(--tt-surface) !important;
+  background-image: none !important;
+  border-top: 1px solid var(--tt-border-strong) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: var(--tt-shadow-lg) !important;
+}
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet.leave-calculator-modal .modal-header.ios-calc-nav {
+  background: transparent !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 12px 18px !important;
+}
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet.leave-calculator-modal .modal-body.leave-calculator {
+  background: transparent !important;
+  padding: 12px 18px calc(20px + env(safe-area-inset-bottom, 0px)) !important;
+}
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet.leave-calculator-modal .ios-inset-group {
+  background: var(--tt-surface-2) !important;
+  border: 1px solid var(--tt-border) !important;
+  border-radius: var(--tt-r-card) !important;
+}
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet.leave-calculator-modal input.ios-time-pill-input,
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet.leave-calculator-modal input.ios-number-pill-input {
+  background: var(--tt-surface) !important;
+  border: 1px solid var(--tt-border-strong) !important;
+  border-radius: var(--tt-r-btn) !important;
+  color: var(--tt-text) !important;
+  padding: 0 10px !important;
+}
+html[data-redesign="on"] .tt-modal-sheet .ios-hero-value,
+html[data-redesign="on"] .tt-modal-sheet .ios-row-value,
+html[data-redesign="on"] .tt-modal-sheet .spoke-row-label {
+  color: var(--tt-text) !important;
+}
+html[data-redesign="on"] .tt-modal-sheet .ios-hero-label,
+html[data-redesign="on"] .tt-modal-sheet .ios-row-label,
+html[data-redesign="on"] .tt-modal-sheet .spoke-row-hint,
+html[data-redesign="on"] .tt-modal-sheet .spoke-section-label {
   color: var(--tt-text-3) !important;
+}
+
+/* AddDayModal calendar & date chips */
+html[data-redesign="on"] .tt-calendar-wrap {
+  background: var(--tt-surface);
+  border: 1px solid var(--tt-border);
+  border-radius: calc(var(--tt-r-card) - 2px);
+  padding: 10px;
+}
+html[data-redesign="on"] .tt-modal-sheet .add-day-calendar {
+  background: transparent !important;
+  border: 0 !important;
+  color: var(--tt-text) !important;
+  width: 100% !important;
+}
+html[data-redesign="on"] .tt-modal-sheet .react-calendar__navigation {
+  border-bottom: 1px solid var(--tt-divider) !important;
+  margin-bottom: 6px !important;
+}
+html[data-redesign="on"] .tt-modal-sheet .react-calendar__navigation button {
+  color: var(--tt-text) !important;
+  font-weight: 700 !important;
+  border-radius: var(--tt-r-btn) !important;
+}
+html[data-redesign="on"] .tt-modal-sheet .react-calendar__navigation button:enabled:hover {
+  background: var(--tt-surface-2) !important;
+}
+html[data-redesign="on"] .tt-modal-sheet .react-calendar__month-view__weekdays {
+  color: var(--tt-text-3) !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+}
+html[data-redesign="on"] .tt-modal-sheet .react-calendar__tile {
+  color: var(--tt-text) !important;
+  border-radius: var(--tt-r-btn) !important;
+  font-weight: 600 !important;
+}
+html[data-redesign="on"] .tt-modal-sheet .react-calendar__tile--now {
+  background: var(--tt-accent-soft) !important;
+  color: var(--tt-accent) !important;
+  border-color: color-mix(in srgb, var(--tt-accent) 32%, transparent) !important;
+}
+html[data-redesign="on"] .tt-modal-sheet .add-day-calendar-selected,
+html[data-redesign="on"] .tt-modal-sheet .add-day-calendar-selected:enabled:hover {
+  background: var(--tt-accent) !important;
+  color: var(--tt-accent-fg) !important;
+  border-color: var(--tt-accent) !important;
+}
+html[data-redesign="on"] .tt-modal-sheet .add-day-calendar-existing,
+html[data-redesign="on"] .tt-modal-sheet .add-day-calendar-existing:disabled {
+  background: var(--tt-surface-2) !important;
+  color: var(--tt-text-3) !important;
+  opacity: 0.45 !important;
+}
+html[data-redesign="on"] .tt-date-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 9999px;
+  background: var(--tt-ok-soft);
+  color: var(--tt-ok);
+  border: 1px solid color-mix(in srgb, var(--tt-ok) 30%, transparent);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ViewHoursModal */
+html[data-redesign="on"] .tt-modal-sheet.view-hours-modal .hours-summary {
+  background: var(--tt-surface-2) !important;
+  border: 1px solid var(--tt-border) !important;
+  border-radius: var(--tt-r-card) !important;
+  padding: 12px 16px !important;
+}
+html[data-redesign="on"] .tt-modal-sheet.view-hours-modal .summary-item {
+  border-bottom: 1px solid var(--tt-divider);
+}
+html[data-redesign="on"] .tt-modal-sheet.view-hours-modal .summary-item:last-child {
+  border-bottom: 0;
+}
+html[data-redesign="on"] .tt-modal-sheet.view-hours-modal .summary-label {
+  color: var(--tt-text-2) !important;
+}
+html[data-redesign="on"] .tt-modal-sheet.view-hours-modal .summary-value:not(.tt-pos):not(.tt-neg) {
+  color: var(--tt-text) !important;
+}
+html[data-redesign="on"] .tt-modal-sheet.view-hours-modal .table-wrapper {
+  border: 1px solid var(--tt-border) !important;
+  border-radius: var(--tt-r-card) !important;
+}
+html[data-redesign="on"] .tt-modal-sheet.view-hours-modal .data-table {
+  background: var(--tt-surface) !important;
+  color: var(--tt-text) !important;
+}
+html[data-redesign="on"] .tt-modal-sheet.view-hours-modal .data-table thead {
+  background: var(--tt-surface-2) !important;
+}
+html[data-redesign="on"] .tt-modal-sheet.view-hours-modal .data-table th,
+html[data-redesign="on"] .tt-modal-sheet.view-hours-modal .data-table td {
+  color: var(--tt-text) !important;
+  border-bottom: 1px solid var(--tt-divider) !important;
+}
+html[data-redesign="on"] .tt-modal-sheet.view-hours-modal .data-table tbody tr:hover {
+  background: var(--tt-row-hover) !important;
+}
+
+/* OvertimeHistoryModal */
+html[data-redesign="on"] .tt-ot-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 15px;
+  border-radius: var(--tt-r-card);
+  background: var(--tt-surface-2);
+  border: 1px solid var(--tt-border);
+  color: var(--tt-text);
+}
+html[data-redesign="on"] .tt-ot-row.is-current {
+  background: var(--tt-accent-soft);
+  border-color: color-mix(in srgb, var(--tt-accent) 34%, transparent);
+}
+html[data-redesign="on"] .tt-ot-label {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--tt-text);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+html[data-redesign="on"] .tt-ot-badge {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  background: var(--tt-accent);
+  color: var(--tt-accent-fg);
+}
+html[data-redesign="on"] .tt-ot-val {
+  font-size: 15px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* VacationDetailsModal */
+html[data-redesign="on"] .tt-modal-sheet.vacation-details-modal .modal-description {
+  background: var(--tt-surface-2) !important;
+  color: var(--tt-text-2) !important;
+  border-bottom: 1px solid var(--tt-divider) !important;
+  padding: 12px 20px !important;
+  font-size: 13.5px !important;
+}
+html[data-redesign="on"] .tt-modal-sheet.vacation-details-modal .stacked-row {
+  background: var(--tt-surface-2) !important;
+  border: 1px solid var(--tt-border) !important;
+  border-radius: var(--tt-r-card) !important;
+  color: var(--tt-text) !important;
+}
+html[data-redesign="on"] .tt-vac-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: var(--tt-r-card);
+  background: var(--tt-surface-2);
+  border: 1px solid var(--tt-border);
+  color: var(--tt-text);
+}
+
+/* UserSettingsModal */
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet.user-settings-modal .user-settings-header {
+  padding: 16px 20px 10px !important;
+}
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet.user-settings-modal .user-settings-icon {
+  font-size: 1.25rem !important;
+  font-weight: 800 !important;
+  color: var(--tt-text) !important;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet.user-settings-modal .user-settings-subtitle {
+  color: var(--tt-text-3) !important;
+  font-size: 12.5px !important;
+}
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet.user-settings-modal .form-container {
+  padding: 12px 20px 18px !important;
+  background: var(--tt-surface) !important;
+}
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet.user-settings-modal .form-label {
+  color: var(--tt-text-2) !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+}
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet.user-settings-modal .info-label {
+  color: var(--tt-text-3) !important;
+}
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet.user-settings-modal .info-value {
+  color: var(--tt-text) !important;
+}
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet.user-settings-modal .info-title {
+  color: var(--tt-text) !important;
+}
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet.user-settings-modal .info-content {
+  color: var(--tt-text-2) !important;
+}
+html[data-redesign="on"][data-style="atelier"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet.user-settings-modal .user-settings-icon {
+  font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif !important;
 }
 
 /* ============================================================================
@@ -2610,8 +3355,8 @@ html[data-redesign="on"] .password-reset-card {
 }
 
 /* ============================================================================
-   SEMANTIC FEEDBACK, CONFIRMATION, LOGOUT & TOAST MODALS (4 Styles × Light/Dark)
-   Zero hardcoded neon colors — 100% driven by --tt-* semantic tokens
+   SEMANTIC FEEDBACK, CONFIRMATION, LOGOUT, TOASTS & NETWORK BANNERS
+   4 Styles × Light/Dark — Strictly scoped under html[data-redesign="on"]
    ============================================================================ */
 html[data-redesign="on"] .tt-feedback-dialog {
   padding: 26px 22px 22px;
@@ -2621,6 +3366,16 @@ html[data-redesign="on"] .tt-feedback-dialog {
   text-align: center;
   background: var(--tt-surface);
   color: var(--tt-text);
+  border-radius: var(--tt-r-sheet);
+}
+
+html[data-redesign="on"][data-style="slate"] .tt-feedback-dialog {
+  border-radius: 12px;
+  padding: 24px 20px 20px;
+}
+
+html[data-redesign="on"][data-style="sage"] .tt-feedback-dialog {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tt-accent-soft) 36%, var(--tt-surface)) 0%, var(--tt-surface) 38%);
 }
 
 html[data-redesign="on"] .tt-feedback-badge {
@@ -2638,6 +3393,9 @@ html[data-redesign="on"] .tt-feedback-badge {
 
 html[data-redesign="on"][data-style="atelier"] .tt-feedback-badge {
   border-radius: 14px;
+}
+html[data-redesign="on"][data-style="slate"] .tt-feedback-badge {
+  border-radius: 12px;
 }
 
 html[data-redesign="on"] .tt-feedback-badge.is-success {
@@ -2664,7 +3422,7 @@ html[data-redesign="on"] .tt-feedback-badge.is-info {
 
 html[data-redesign="on"] .tt-feedback-title {
   margin: 0 0 6px;
-  font-size: 1.2rem;
+  font-size: 1.18rem;
   font-weight: 800;
   letter-spacing: -0.02em;
   color: var(--tt-text);
@@ -2673,12 +3431,13 @@ html[data-redesign="on"] .tt-feedback-title {
 html[data-redesign="on"][data-style="atelier"] .tt-feedback-title {
   font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
   font-weight: 700;
+  font-size: 1.24rem;
 }
 
 html[data-redesign="on"] .tt-feedback-msg {
   margin: 0;
   font-size: 0.92rem;
-  line-height: 1.5;
+  line-height: 1.52;
   color: var(--tt-text-2);
   white-space: pre-line;
 }
@@ -2698,7 +3457,7 @@ html[data-redesign="on"] .tt-feedback-btn {
   width: 100%;
   padding: 12px 16px;
   border-radius: var(--tt-r-btn);
-  font-size: 0.94rem;
+  font-size: 0.92rem;
   font-weight: 700;
   font-family: inherit;
   cursor: pointer;
@@ -2708,6 +3467,10 @@ html[data-redesign="on"] .tt-feedback-btn {
   justify-content: center;
   gap: 7px;
   transition: opacity 150ms ease, transform 120ms ease;
+}
+
+html[data-redesign="on"][data-style="slate"] .tt-feedback-btn {
+  border-radius: 8px;
 }
 
 html[data-redesign="on"] .tt-feedback-btn:active { transform: scale(0.98); }
@@ -2730,6 +3493,16 @@ html[data-redesign="on"] .tt-feedback-btn.is-error {
   background: var(--tt-danger);
   color: #FFFFFF;
 }
+/* High-contrast foregrounds for bright semantic tones in Dark Mode */
+html[data-redesign="on"][data-theme="dark"] .tt-feedback-btn.is-success,
+html[data-redesign="on"][data-theme="dark"] .tt-feedback-btn.is-warning {
+  color: #0B1220;
+}
+html[data-redesign="on"][data-theme="dark"] .tt-feedback-btn.is-danger,
+html[data-redesign="on"][data-theme="dark"] .tt-feedback-btn.is-error {
+  background: #DC2626;
+  color: #FFFFFF;
+}
 html[data-redesign="on"] .tt-feedback-btn.is-secondary {
   background: var(--tt-surface-2);
   color: var(--tt-text);
@@ -2737,68 +3510,244 @@ html[data-redesign="on"] .tt-feedback-btn.is-secondary {
 }
 
 /* AppToast & SessionToast cleanly positioned above hug-content mobile dock */
-html[data-redesign="on"] .app-toast {
+@keyframes ttToastSlideUp {
+  from { opacity: 0; transform: translate(-50%, 16px) scale(0.97); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+@keyframes ttBannerSlideDown {
+  from { opacity: 0; transform: translate(-50%, -18px) scale(0.97); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+html[data-redesign="on"] body .app-toast,
+html[data-redesign="on"][data-theme="light"] body .app-toast,
+html[data-redesign="on"][data-theme="dark"] body .app-toast {
   position: fixed !important;
-  inset: auto auto calc(76px + env(safe-area-inset-bottom, 0px)) 50% !important;
+  inset: auto auto calc(78px + env(safe-area-inset-bottom, 0px)) 50% !important;
   transform: translateX(-50%) !important;
   width: min(calc(100vw - 24px), 420px) !important;
   margin: 0 !important;
   background: var(--tt-surface) !important;
+  background-color: var(--tt-surface) !important;
+  background-image: none !important;
   color: var(--tt-text) !important;
-  border: 1px solid var(--tt-border-strong) !important;
+  opacity: 1 !important;
+  border: 1.5px solid var(--tt-border-strong) !important;
   border-radius: var(--tt-r-card) !important;
   box-shadow: var(--tt-shadow-lg) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  z-index: 3000 !important;
+  z-index: 2147483000 !important;
   padding: 12px 14px !important;
+  animation: ttToastSlideUp 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
 }
 
 @media (min-width: 769px) {
-  html[data-redesign="on"] .app-toast {
+  html[data-redesign="on"] body .app-toast {
     bottom: 24px !important;
   }
 }
 
-html[data-redesign="on"] .app-toast-title { color: var(--tt-text) !important; font-weight: 700 !important; }
-html[data-redesign="on"] .app-toast-message,
-html[data-redesign="on"] .app-toast-list { color: var(--tt-text-2) !important; }
-html[data-redesign="on"] .app-toast-close { color: var(--tt-text-3) !important; }
-html[data-redesign="on"] .app-toast-success { border-left: 4px solid var(--tt-ok) !important; }
-html[data-redesign="on"] .app-toast-success .app-toast-icon { color: var(--tt-ok) !important; }
-html[data-redesign="on"] .app-toast-warning { border-left: 4px solid var(--tt-warn) !important; }
-html[data-redesign="on"] .app-toast-warning .app-toast-icon { color: var(--tt-warn) !important; }
-html[data-redesign="on"] .app-toast-error { border-left: 4px solid var(--tt-danger) !important; }
-html[data-redesign="on"] .app-toast-error .app-toast-icon { color: var(--tt-danger) !important; }
-html[data-redesign="on"] .app-toast-info { border-left: 4px solid var(--tt-accent) !important; }
-html[data-redesign="on"] .app-toast-info .app-toast-icon { color: var(--tt-accent) !important; }
+html[data-redesign="on"][data-style="atelier"] body .app-toast-title {
+  font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif !important;
+}
+html[data-redesign="on"][data-style="slate"] body .app-toast {
+  border-radius: 10px !important;
+}
+html[data-redesign="on"][data-style="sage"] body .app-toast {
+  border-radius: 18px !important;
+}
 
-html[data-redesign="on"] .session-toast {
+html[data-redesign="on"] body .app-toast-title { color: var(--tt-text) !important; font-weight: 700 !important; font-size: 13.5px !important; }
+html[data-redesign="on"] body .app-toast-message,
+html[data-redesign="on"] body .app-toast-list { color: var(--tt-text-2) !important; font-size: 12.5px !important; opacity: 1 !important; }
+html[data-redesign="on"] body .app-toast-close { color: var(--tt-text-3) !important; opacity: 1 !important; }
+html[data-redesign="on"] body .app-toast.app-toast-success { border-color: color-mix(in srgb, var(--tt-ok) 45%, var(--tt-border)) !important; }
+html[data-redesign="on"] body .app-toast.app-toast-success .app-toast-icon { color: var(--tt-ok) !important; }
+html[data-redesign="on"] body .app-toast.app-toast-warning { border-color: color-mix(in srgb, var(--tt-warn) 45%, var(--tt-border)) !important; }
+html[data-redesign="on"] body .app-toast.app-toast-warning .app-toast-icon { color: var(--tt-warn) !important; }
+html[data-redesign="on"] body .app-toast.app-toast-error { border-color: color-mix(in srgb, var(--tt-danger) 45%, var(--tt-border)) !important; }
+html[data-redesign="on"] body .app-toast.app-toast-error .app-toast-icon { color: var(--tt-danger) !important; }
+html[data-redesign="on"] body .app-toast.app-toast-info { border-color: color-mix(in srgb, var(--tt-accent) 45%, var(--tt-border)) !important; }
+html[data-redesign="on"] body .app-toast.app-toast-info .app-toast-icon { color: var(--tt-accent) !important; }
+
+html[data-redesign="on"] body .session-toast,
+html[data-redesign="on"][data-theme="light"] body .session-toast,
+html[data-redesign="on"][data-theme="dark"] body .session-toast {
   position: fixed !important;
-  bottom: calc(78px + env(safe-area-inset-bottom, 0px)) !important;
-  top: auto !important;
-  left: 50% !important;
-  right: auto !important;
+  inset: auto auto calc(78px + env(safe-area-inset-bottom, 0px)) 50% !important;
   transform: translateX(-50%) !important;
   width: min(calc(100vw - 24px), 440px) !important;
+  min-width: 0 !important;
+  max-width: 440px !important;
+  margin: 0 !important;
+  padding: 12px 14px !important;
   background: var(--tt-surface) !important;
+  background-color: var(--tt-surface) !important;
+  background-image: none !important;
   color: var(--tt-text) !important;
-  border: 1px solid var(--tt-border-strong) !important;
+  opacity: 1 !important;
+  border: 1.5px solid color-mix(in srgb, var(--tt-warn) 45%, var(--tt-border)) !important;
   border-radius: var(--tt-r-card) !important;
   box-shadow: var(--tt-shadow-lg) !important;
-  z-index: 3000 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  z-index: 2147483000 !important;
+  font-family: var(--font-family-base) !important;
+  animation: ttToastSlideUp 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+}
+
+html[data-redesign="on"] .session-toast:hover {
+  background: var(--tt-surface) !important;
+  background-image: none !important;
+  transform: translateX(-50%) !important;
+}
+
+html[data-redesign="on"] .session-toast .toast-icon {
+  color: var(--tt-warn) !important;
+  font-size: 16px !important;
 }
 
 html[data-redesign="on"] .session-toast .toast-message {
   color: var(--tt-text) !important;
+  text-align: left !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
 }
 
 html[data-redesign="on"] .session-toast .toast-action-btn {
   background: var(--tt-danger-soft) !important;
   color: var(--tt-danger) !important;
-  border: 1px solid color-mix(in srgb, var(--tt-danger) 28%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--tt-danger) 30%, transparent) !important;
+  border-radius: var(--tt-r-btn) !important;
+  font-size: 12px !important;
+  padding: 6px 11px !important;
 }
 
 html[data-redesign="on"] .session-toast .toast-close-btn {
+  background: var(--tt-surface-2) !important;
   color: var(--tt-text-3) !important;
+  border: 1px solid var(--tt-border) !important;
+  width: 26px !important;
+  height: 26px !important;
+  font-size: 12px !important;
 }
+
+@media (min-width: 769px) {
+  html[data-redesign="on"] .session-toast {
+    bottom: 24px !important;
+  }
+}
+
+/* Network Banners (Offline / Back Online / Syncing / Queued / Slow) */
+html[data-redesign="on"] .offline-banner,
+html[data-redesign="on"] .back-online-flash,
+html[data-redesign="on"] .sync-notification,
+html[data-redesign="on"] .syncing-indicator,
+html[data-redesign="on"] .slow-connection-warning {
+  position: fixed !important;
+  top: calc(env(safe-area-inset-top, 0px) + 12px) !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: translateX(-50%) !important;
+  width: min(calc(100vw - 24px), 420px) !important;
+  background: var(--tt-surface) !important;
+  background-image: none !important;
+  color: var(--tt-text) !important;
+  border: 1.5px solid var(--tt-border-strong) !important;
+  border-radius: var(--tt-r-card) !important;
+  box-shadow: var(--tt-shadow-lg) !important;
+  z-index: 10010 !important;
+  animation: ttBannerSlideDown 250ms cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+}
+
+html[data-redesign="on"][data-style="slate"] .offline-banner,
+html[data-redesign="on"][data-style="slate"] .back-online-flash,
+html[data-redesign="on"][data-style="slate"] .sync-notification,
+html[data-redesign="on"][data-style="slate"] .syncing-indicator,
+html[data-redesign="on"][data-style="slate"] .slow-connection-warning {
+  border-radius: 10px !important;
+}
+
+html[data-redesign="on"][data-style="sage"] .offline-banner,
+html[data-redesign="on"][data-style="sage"] .back-online-flash,
+html[data-redesign="on"][data-style="sage"] .sync-notification,
+html[data-redesign="on"][data-style="sage"] .syncing-indicator,
+html[data-redesign="on"][data-style="sage"] .slow-connection-warning {
+  border-radius: 18px !important;
+}
+
+html[data-redesign="on"] .offline-banner { border-color: color-mix(in srgb, var(--tt-danger) 42%, var(--tt-border)) !important; }
+html[data-redesign="on"] .back-online-flash { border-color: color-mix(in srgb, var(--tt-ok) 42%, var(--tt-border)) !important; }
+html[data-redesign="on"] .sync-notification,
+html[data-redesign="on"] .syncing-indicator { border-color: color-mix(in srgb, var(--tt-accent) 42%, var(--tt-border)) !important; }
+html[data-redesign="on"] .slow-connection-warning { border-color: color-mix(in srgb, var(--tt-warn) 42%, var(--tt-border)) !important; }
+
+html[data-redesign="on"] .tt-net-banner-inner {
+  display: flex !important;
+  align-items: center !important;
+  gap: 11px !important;
+  padding: 10px 13px !important;
+  max-width: none !important;
+  margin: 0 !important;
+}
+
+html[data-redesign="on"] .tt-net-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+html[data-redesign="on"][data-style="slate"] .tt-net-icon { border-radius: 8px; }
+html[data-redesign="on"][data-style="atelier"] .tt-net-icon { border-radius: 9px; }
+
+html[data-redesign="on"] .tt-net-icon.is-ok { background: var(--tt-ok-soft); color: var(--tt-ok); }
+html[data-redesign="on"] .tt-net-icon.is-danger { background: var(--tt-danger-soft); color: var(--tt-danger); }
+html[data-redesign="on"] .tt-net-icon.is-warn { background: var(--tt-warn-soft); color: var(--tt-warn); }
+html[data-redesign="on"] .tt-net-icon.is-accent { background: var(--tt-accent-soft); color: var(--tt-accent); }
+
+html[data-redesign="on"] .tt-net-text {
+  flex: 1;
+  min-width: 0;
+}
+html[data-redesign="on"] .tt-net-text strong {
+  display: block;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  color: var(--tt-text) !important;
+  margin: 0 0 1px !important;
+}
+html[data-redesign="on"][data-style="atelier"] .tt-net-text strong {
+  font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif !important;
+}
+html[data-redesign="on"] .tt-net-text p {
+  margin: 0 !important;
+  font-size: 11.5px !important;
+  color: var(--tt-text-2) !important;
+  opacity: 1 !important;
+}
+
+html[data-redesign="on"] .tt-net-action {
+  background: var(--tt-accent-soft) !important;
+  color: var(--tt-accent) !important;
+  border: 1px solid color-mix(in srgb, var(--tt-accent) 28%, transparent) !important;
+  border-radius: var(--tt-r-btn) !important;
+  padding: 6px 11px !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+html[data-redesign="on"] .tt-net-action:hover:not(:disabled) {
+  transform: none !important;
+  filter: brightness(0.96);
+}
+

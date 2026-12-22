@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useTimeTracker } from '../context/TimeTrackerContext';
 import { useTimeEntry } from '../context/TimeEntryContext';
+import { useUserPreferences } from '../context/UserPreferencesContext';
 import ModalShell, { useSheetClose } from './ModalShell';
 import ConfirmModal from './ConfirmModal';
 import CustomSelect from './CustomSelect';
@@ -19,6 +20,8 @@ function ManualCancelBtn() {
 function ManualTimeModal({ mode, onClose }) {
   const { setEntries, entries, formatDate, getCurrentPeriod, updateEntry, setConfirmModal, confirmModal, showAlert } = useTimeTracker();
   const { saveTimeEntriesData } = useTimeEntry();
+  const { appStyle } = useUserPreferences();
+  const isRedesigned = Boolean(appStyle && appStyle !== 'classic');
   const [applyMode, setApplyMode] = useState('today');
   const [selectedDate, setSelectedDate] = useState(formatDate(new Date()));
   const [timeValue, setTimeValue] = useState('');
@@ -98,7 +101,7 @@ function ManualTimeModal({ mode, onClose }) {
       }
       setConfirmModal({
         isOpen: true,
-        title: '✓ Manually Checked In Successfully',
+        title: isRedesigned ? 'Manually Checked In' : '✓ Manually Checked In Successfully',
         message: `Manually checked in at ${timeWithSeconds} on ${dateToUse}`,
         type: 'success',
         confirmText: 'OK',
@@ -150,7 +153,7 @@ function ManualTimeModal({ mode, onClose }) {
 
       setConfirmModal({
         isOpen: true,
-        title: '✓ Manually Checked Out Successfully',
+        title: isRedesigned ? 'Manually Checked Out' : '✓ Manually Checked Out Successfully',
         message: `Manually checked out at ${timeWithSeconds} on ${dateToUse}`,
         type: 'success',
         confirmText: 'OK',
@@ -173,7 +176,11 @@ function ManualTimeModal({ mode, onClose }) {
         <div className="modal-body bento-modal-grid">
           
           <div className="bento-modal-card full-width">
-            <div className="bento-modal-card-label">📅 Apply For</div>
+            <div className="bento-modal-card-label">
+              {isRedesigned ? (
+                <><i className="fa-solid fa-calendar-day tt-modal-label-icon" aria-hidden="true" />Apply For</>
+              ) : '📅 Apply For'}
+            </div>
             <CustomSelect
               id="apply-mode-select"
               name="applyMode"
@@ -189,7 +196,11 @@ function ManualTimeModal({ mode, onClose }) {
 
           {applyMode === 'date' && (
             <div className="bento-modal-card full-width">
-              <div className="bento-modal-card-label">🗓️ Select Date</div>
+              <div className="bento-modal-card-label">
+                {isRedesigned ? (
+                  <><i className="fa-solid fa-calendar-days tt-modal-label-icon" aria-hidden="true" />Select Date</>
+                ) : '🗓️ Select Date'}
+              </div>
               <input
                 type="date"
                 className="bento-modal-card-input"
@@ -200,12 +211,16 @@ function ManualTimeModal({ mode, onClose }) {
           )}
 
           <div className="bento-modal-card full-width">
-            <div className="bento-modal-card-label">⏱️ Time (HH:MM:SS)</div>
+            <div className="bento-modal-card-label">
+              {isRedesigned ? (
+                <><i className="fa-solid fa-clock tt-modal-label-icon" aria-hidden="true" />Time (HH:MM:SS)</>
+              ) : '⏱️ Time (HH:MM:SS)'}
+            </div>
             <input
               type="text"
               inputMode="numeric"
               placeholder="HH:MM:SS"
-              className="bento-modal-card-input"
+              className={`bento-modal-card-input${isRedesigned ? ' tt-mono' : ''}`}
               value={timeValue || ''}
               onChange={(e) => setTimeValue(formatTimeTyping(e.target.value))}
               onKeyDown={(e) => handleTimeKeyDown(e, timeValue || '', setTimeValue)}
@@ -213,7 +228,7 @@ function ManualTimeModal({ mode, onClose }) {
                 const res = normalizeTimeOnBlur(e.target.value, { includeSeconds: true });
                 if (res) setTimeValue(res);
               }}
-              style={{ fontSize: '1.25rem', padding: '20px', width: '100%', boxSizing: 'border-box', textAlign: 'center' }}
+              style={{ fontSize: '1.25rem', padding: isRedesigned ? '14px 16px' : '20px', width: '100%', boxSizing: 'border-box', textAlign: 'center' }}
             />
           </div>
 
@@ -221,7 +236,7 @@ function ManualTimeModal({ mode, onClose }) {
 
         <div className="modal-footer">
           <ManualCancelBtn />
-          <button className="btn-primary bento-modal-btn-glow" onClick={handleSave}>Save Time</button>
+          <button type="button" className="btn-primary bento-modal-btn-glow" onClick={handleSave}>Save Time</button>
         </div>
       </ModalShell>
     </>

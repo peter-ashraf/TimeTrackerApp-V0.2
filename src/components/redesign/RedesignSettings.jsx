@@ -9,6 +9,7 @@ import cacheManager from "../../utils/cacheManager";
 import { backgroundSync } from "../../utils/backgroundSync";
 import { offlineQueue } from "../../utils/offlineQueue";
 import { setSimpleEncryptedItem } from "../../utils/simple-encryption";
+import { getLocalDateString } from "../../utils/dateUtils";
 import {
   saveLocalWorkFields,
   setWorkFieldsPending,
@@ -596,7 +597,7 @@ function RedesignSettings() {
   };
 
   const handleClearToday = () => {
-    const today = new Date().toISOString().split("T")[0];
+    const today = getLocalDateString();
     if (!entries.some((e) => e.date === today)) {
       setNotifModal({ isOpen: true, isError: false, title: "No Data", message: `No entry found for today (${today}).` });
       return;

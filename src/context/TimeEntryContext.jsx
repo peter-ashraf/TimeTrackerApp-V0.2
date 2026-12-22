@@ -19,6 +19,7 @@ import {
   buildPullTimeEntryPlan,
   normalizeDateKey as normalizeSyncDateKey,
 } from '../utils/timeEntrySyncPlanner';
+import { getLocalDateString } from '../utils/dateUtils';
 
 const TimeEntryContext = createContext();
 
@@ -63,8 +64,7 @@ export const TimeEntryProvider = ({ children }) => {
 
   // Helper functions
   const formatDate = useCallback((date) => {
-    const d = new Date(date);
-    return d.toISOString().split('T')[0];
+    return getLocalDateString(date);
   }, []);
 
   const formatTime = useCallback((date) => {

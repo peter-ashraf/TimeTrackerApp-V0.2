@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { useUserPreferences } from '../context/UserPreferencesContext';
 import '../styles/session-toast.css';
 
 const showOnTopLayer = (el) => {
@@ -12,6 +13,8 @@ const showOnTopLayer = (el) => {
 };
 
 const SessionToast = ({ isVisible, message, onClose, onToastClick, actionLabel, onAction, actionBusy = false }) => {
+  const { appStyle } = useUserPreferences();
+  const isRedesigned = Boolean(appStyle && appStyle !== 'classic');
   const [isAnimating, setIsAnimating] = useState(false);
 
   useEffect(() => {
@@ -34,7 +37,9 @@ const SessionToast = ({ isVisible, message, onClose, onToastClick, actionLabel, 
       aria-live="polite"
     >
       <div className="toast-content">
-        <span className="toast-icon">⏰</span>
+        <span className="toast-icon" aria-hidden="true">
+          {isRedesigned ? <i className="fa-solid fa-clock" /> : '⏰'}
+        </span>
         <span className="toast-message">{message}</span>
         {actionLabel && onAction && (
           <button
@@ -52,6 +57,7 @@ const SessionToast = ({ isVisible, message, onClose, onToastClick, actionLabel, 
           </button>
         )}
         <button
+          type="button"
           className="toast-close-btn"
           onClick={(e) => {
             e.stopPropagation();
@@ -59,7 +65,7 @@ const SessionToast = ({ isVisible, message, onClose, onToastClick, actionLabel, 
           }}
           aria-label="Close notification"
         >
-          ×
+          {isRedesigned ? <i className="fa-solid fa-xmark" aria-hidden="true" /> : '×'}
         </button>
       </div>
     </div>

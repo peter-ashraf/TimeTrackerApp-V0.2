@@ -224,32 +224,37 @@ const OfflineIndicator = ({
       </div>
 
       {activeBanner === 'back-online' && (
-        <div className="back-online-flash" role="status">
-          <div className="back-online-content">
-            <span className="back-online-icon">✅</span>
-            <div className="back-online-text">
+        <div className="back-online-flash tt-net-banner is-ok" role="status">
+          <div className="back-online-content tt-net-banner-inner">
+            <span className="tt-net-icon is-ok" aria-hidden="true">
+              <i className="fa-solid fa-circle-check" />
+            </span>
+            <div className="back-online-text tt-net-text">
               <strong>Back Online</strong>
-              <p>Your connection is back</p>
+              <p>Your connection has been restored</p>
             </div>
           </div>
         </div>
       )}
 
       {activeBanner === 'offline' && (
-        <div className="offline-banner" role="status">
-          <div className="offline-banner-content">
-            <span className="offline-banner-icon">📴</span>
-            <div className="offline-banner-text">
+        <div className="offline-banner tt-net-banner is-danger" role="status">
+          <div className="offline-banner-content tt-net-banner-inner">
+            <span className="tt-net-icon is-danger" aria-hidden="true">
+              <i className="fa-solid fa-plug-circle-xmark" />
+            </span>
+            <div className="offline-banner-text tt-net-text">
               <strong>You&apos;re offline</strong>
               <p>
                 {queuedRequests > 0
                   ? `${queuedRequests} actions queued for sync`
-                  : 'Data will sync when you reconnect'}
+                  : 'Changes will sync when you reconnect'}
               </p>
             </div>
             {queuedRequests > 0 && (
               <button
-                className="sync-button"
+                type="button"
+                className="sync-button tt-net-action"
                 onClick={handleForceSync}
                 disabled={!isOnline || isSyncing}
               >
@@ -261,15 +266,18 @@ const OfflineIndicator = ({
       )}
 
       {activeBanner === 'queued' && (
-        <div className="sync-notification">
-          <div className="sync-notification-content">
-            <span className="sync-icon">🔄</span>
-            <div className="sync-text">
+        <div className="sync-notification tt-net-banner is-accent" role="status">
+          <div className="sync-notification-content tt-net-banner-inner">
+            <span className="tt-net-icon is-accent" aria-hidden="true">
+              <i className="fa-solid fa-rotate" />
+            </span>
+            <div className="sync-text tt-net-text">
               <strong>{queuedRequests} actions to sync</strong>
-              <p>Tap to sync your data</p>
+              <p>Tap to sync your changes</p>
             </div>
             <button
-              className="sync-button"
+              type="button"
+              className="sync-button tt-net-action"
               onClick={handleForceSync}
               disabled={isSyncing}
             >
@@ -280,24 +288,28 @@ const OfflineIndicator = ({
       )}
 
       {activeBanner === 'syncing' && (
-        <div className="syncing-indicator" role="status">
-          <div className="syncing-content">
-            <span className="syncing-icon">🔄</span>
-            <div className="syncing-text">
+        <div className="syncing-indicator tt-net-banner is-accent" role="status">
+          <div className="syncing-content tt-net-banner-inner">
+            <span className="tt-net-icon is-accent" aria-hidden="true">
+              <i className="fa-solid fa-rotate fa-spin" />
+            </span>
+            <div className="syncing-text tt-net-text">
               <strong>Syncing data...</strong>
-              <p>Please wait while we sync your changes</p>
+              <p>Uploading your latest changes</p>
             </div>
           </div>
         </div>
       )}
 
       {activeBanner === 'slow' && (
-        <div className="slow-connection-warning" role="status">
-          <div className="slow-connection-content">
-            <span className="slow-connection-icon">🐢</span>
-            <div className="slow-connection-text">
+        <div className="slow-connection-warning tt-net-banner is-warn" role="status">
+          <div className="slow-connection-content tt-net-banner-inner">
+            <span className="tt-net-icon is-warn" aria-hidden="true">
+              <i className="fa-solid fa-triangle-exclamation" />
+            </span>
+            <div className="slow-connection-text tt-net-text">
               <strong>Slow connection detected</strong>
-              <p>Some features may be limited</p>
+              <p>Syncing may take a little longer</p>
             </div>
           </div>
         </div>

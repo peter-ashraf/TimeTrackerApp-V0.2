@@ -18,6 +18,7 @@ import { useTimeEntry } from "./context/TimeEntryContext";
 
 import { backgroundSync } from "./utils/backgroundSync";
 import { notificationManager } from "./utils/notificationManager";
+import { getLocalDateString } from "./utils/dateUtils";
 import Header from "./components/Header";
 
 import AppLoading from "./components/AppLoading";
@@ -685,7 +686,7 @@ function ClassicApp() {
 
   useEffect(() => {
     const handleBeforeUnload = (e) => {
-      const today = new Date().toISOString().split("T")[0];
+      const today = getLocalDateString();
 
       const todayEntry = entries.find((e) => e.date === today);
 

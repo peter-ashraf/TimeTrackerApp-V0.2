@@ -2,12 +2,14 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useTimeTracker } from '../../context/TimeTrackerContext';
 import { usePayPeriod } from '../../context/PayPeriodContext';
 import { parseIntervals } from '../../utils/timeEntrySyncPlanner';
+import { getLocalDateString, getTodayShiftStatus } from '../../utils/dateUtils';
 import { calculateHoursWorkedFromIntervals } from '../../hooks/useCalculations';
 import hapticFeedback from '../../utils/hapticFeedback';
 import ModalShell from '../ModalShell';
 import ManualTimeModal from '../ManualTimeModal';
 import AddBreakModal from '../AddBreakModal';
 import AddDayModal from '../AddDayModal';
+import EditEntryModal from '../EditEntryModal';
 import ViewHoursModal from '../ViewHoursModal';
 import VacationDetailsModal from '../VacationDetailsModal';
 import LeaveCalculator from '../LeaveCalculator';
@@ -45,11 +47,6 @@ const formatTimeLabel = (timeStr, use12Hour) => {
   return `${h12}:${m} ${period}`;
 };
 
-const getLocalTodayStr = () => {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-};
-
 function Dashboard() {
   const {
     employee,
@@ -73,6 +70,7 @@ function Dashboard() {
   const [showManualOut, setShowManualOut] = useState(false);
   const [showAddBreak, setShowAddBreak] = useState(false);
   const [showAddDay, setShowAddDay] = useState(false);
+  const [showEditToday, setShowEditToday] = useState(false);
   const [showQuickLog, setShowQuickLog] = useState(false);
   const [showViewHours, setShowViewHours] = useState(false);
   const [showLeaveCalculator, setShowLeaveCalculator] = useState(false);
@@ -80,6 +78,7 @@ function Dashboard() {
   const [vacationModalType, setVacationModalType] = useState(null);
   const [showOvertimeInHoursMinutes, setShowOvertimeInHoursMinutes] = useState(false);
   const [showOvertimeHistory, setShowOvertimeHistory] = useState(false);
+  const [todayStr, setTodayStr] = useState(() => getLocalDateString());
   const [nowSec, setNowSec] = useState(() => {
     const d = new Date();
     return d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds();
@@ -92,31 +91,39 @@ function Dashboard() {
   const dailyHours = toFiniteNumber(contextDailyHours ?? employee?.dailyHours, 9) || 9;
   const targetSecs = dailyHours * 3600;
 
-  const todayStr = useMemo(() => getLocalTodayStr(), []);
-  const isoTodayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
-
   const todayEntry = useMemo(
-    () => entries.find((e) => e.date === isoTodayStr) || entries.find((e) => e.date === todayStr) || null,
-    [entries, isoTodayStr, todayStr],
+    () => entries.find((e) => e.date === todayStr) || null,
+    [entries, todayStr],
   );
 
-  const todayIntervals = useMemo(() => parseIntervals(todayEntry?.intervals), [todayEntry]);
-  const activeInterval = useMemo(
-    () => todayIntervals.find((interval) => interval?.in && !interval?.out) || null,
-    [todayIntervals],
-  );
-  const isCheckedIn = Boolean(activeInterval);
+  const {
+    intervals: todayIntervals,
+    isCheckedIn,
+    isShiftCompleted: isShiftCompletedToday,
+  } = useMemo(() => getTodayShiftStatus(todayEntry), [todayEntry]);
 
-  // Live 1-second timer only ticks when a shift is active
+  // Keep todayStr reactive across midnight (including focus / visibilitychange / idle PWA)
   useEffect(() => {
-    if (!isCheckedIn) return undefined;
-    const tick = () => {
+    const syncClock = () => {
       const d = new Date();
-      setNowSec(d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds());
+      const nextToday = getLocalDateString(d);
+      setTodayStr((prev) => (prev === nextToday ? prev : nextToday));
+      if (isCheckedIn) {
+        setNowSec(d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds());
+      }
     };
-    tick();
-    const id = window.setInterval(tick, 1000);
-    return () => window.clearInterval(id);
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') syncClock();
+    };
+    syncClock();
+    const id = window.setInterval(syncClock, isCheckedIn ? 1000 : 10000);
+    window.addEventListener('focus', syncClock);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      window.clearInterval(id);
+      window.removeEventListener('focus', syncClock);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
   }, [isCheckedIn]);
 
   // Real elapsed seconds = closed intervals + active open interval
@@ -138,7 +145,14 @@ function Dashboard() {
     return total;
   }, [todayIntervals, nowSec]);
 
-  const firstInStr = todayIntervals[0]?.in || null;
+  const firstInStr = todayIntervals.find((i) => i?.in)?.in || null;
+  const lastOutStr = useMemo(() => {
+    for (let idx = todayIntervals.length - 1; idx >= 0; idx -= 1) {
+      if (todayIntervals[idx]?.out) return todayIntervals[idx].out;
+    }
+    return null;
+  }, [todayIntervals]);
+
   const estLeaveStr = useMemo(() => {
     const startSec = timeStrToSeconds(firstInStr);
     if (startSec === null) return '—';
@@ -148,7 +162,7 @@ function Dashboard() {
     return formatTimeLabel(`${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`, use12Hour);
   }, [firstInStr, targetSecs, use12Hour]);
 
-  const progressPct = isCheckedIn || elapsedSeconds > 0
+  const progressPct = isCheckedIn || isShiftCompletedToday || elapsedSeconds > 0
     ? Math.min(100, Math.round((elapsedSeconds / targetSecs) * 100))
     : 0;
 
@@ -260,7 +274,7 @@ function Dashboard() {
 
   const openCalculator = () => {
     hapticFeedback.buttonClick?.();
-    setCalculatorDate(isoTodayStr);
+    setCalculatorDate(todayStr);
     setShowLeaveCalculator(true);
   };
 
@@ -273,16 +287,18 @@ function Dashboard() {
     if (isCheckedIn) {
       hapticFeedback.checkOut?.();
       checkOut();
-    } else {
+    } else if (!isShiftCompletedToday) {
       hapticFeedback.checkIn?.();
       checkIn();
     }
   };
 
   const periodLabel = currentPeriod?.label || 'No Active Period';
-  const shiftSummary = firstInStr
-    ? `In ${formatTimeLabel(firstInStr, use12Hour)} · Est. out ${estLeaveStr}`
-    : `Target ${dailyHours}h · Break ${formatTimeLabel(breakStartTime || '13:00', use12Hour)}`;
+  const shiftSummary = isShiftCompletedToday && firstInStr && lastOutStr
+    ? `In ${formatTimeLabel(firstInStr, use12Hour)} · Out ${formatTimeLabel(lastOutStr, use12Hour)}`
+    : firstInStr
+      ? `In ${formatTimeLabel(firstInStr, use12Hour)} · Est. out ${estLeaveStr}`
+      : `Target ${dailyHours}h · Break ${formatTimeLabel(breakStartTime || '13:00', use12Hour)}`;
   const formattedSalary = hideSalary
     ? '£ •••••'
     : `£${Math.round(salaryData.totalSalary).toLocaleString()}`;
@@ -423,6 +439,17 @@ function Dashboard() {
             <span>Check Out</span>
           </button>
         </>
+      ) : isShiftCompletedToday ? (
+        <>
+          <button type="button" className="tt-btn tt-btn--completed" style={{ flex: 1 }} disabled aria-disabled="true">
+            <i className="fa-solid fa-circle-check" aria-hidden="true" />
+            <span>Checked Out</span>
+          </button>
+          <button type="button" className="tt-btn tt-btn--secondary" style={{ flex: '0 0 auto' }} onClick={() => setShowEditToday(true)}>
+            <i className="fa-solid fa-pen-to-square" aria-hidden="true" />
+            <span>Edit Today</span>
+          </button>
+        </>
       ) : (
         <button type="button" className="tt-btn tt-btn--primary" style={{ flex: 1 }} onClick={handlePrimaryToggle}>
           <i className="fa-solid fa-play" aria-hidden="true" />
@@ -440,17 +467,24 @@ function Dashboard() {
     <>
       <div className="tt-dash-meta">
         <span>{periodLabel}</span>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          <span className={`tt-live-dot ${isCheckedIn ? 'is-live' : 'is-idle'}`} />
-          {isCheckedIn ? 'Active Shift' : 'Standby'}
-        </span>
+        {isShiftCompletedToday ? (
+          <span className="tt-shift-done-badge">
+            <i className="fa-solid fa-circle-check" aria-hidden="true" />
+            Shift Completed
+          </span>
+        ) : (
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <span className={`tt-live-dot ${isCheckedIn ? 'is-live' : 'is-idle'}`} />
+            {isCheckedIn ? 'Active Shift' : 'Standby'}
+          </span>
+        )}
       </div>
 
       <div className="tt-db-hero" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14 }}>
           <div style={{ minWidth: 0, flex: 1 }}>
             <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--tt-text-3)' }}>
-              {isCheckedIn ? 'Elapsed Today' : 'Ready to track'}
+              {isCheckedIn ? 'Elapsed Today' : isShiftCompletedToday ? 'Worked Today' : 'Ready to track'}
             </div>
             <div className="tt-db-timer tt-mono">{formatClock(elapsedSeconds)}</div>
             <div style={{ fontSize: 12, color: 'var(--tt-text-2)' }}>{shiftSummary}</div>
@@ -464,7 +498,7 @@ function Dashboard() {
                 cy="42"
                 r={ringRadius}
                 fill="none"
-                stroke={isCheckedIn ? 'var(--tt-accent)' : 'var(--tt-border-strong)'}
+                stroke={isCheckedIn ? 'var(--tt-accent)' : isShiftCompletedToday ? 'var(--tt-ok)' : 'var(--tt-border-strong)'}
                 strokeWidth="7"
                 strokeLinecap="round"
                 strokeDasharray={ringCirc}
@@ -488,7 +522,11 @@ function Dashboard() {
   );
 
   const renderAtelier = () => {
-    const todayFormatted = new Date().toLocaleDateString('en-US', {
+    const todayDate = (() => {
+      const [y, m, d] = todayStr.split('-').map(Number);
+      return y && m && d ? new Date(y, m - 1, d) : new Date();
+    })();
+    const todayFormatted = todayDate.toLocaleDateString('en-US', {
       weekday: 'long',
       month: 'long',
       day: 'numeric',
@@ -503,8 +541,8 @@ function Dashboard() {
           <h2 className="tt-at-headline">
             {isCheckedIn
               ? `On the clock since ${formatTimeLabel(firstInStr, use12Hour)}.`
-              : elapsedSeconds > 0
-                ? `${(elapsedSeconds / 3600).toFixed(1)} hours recorded today.`
+              : isShiftCompletedToday
+                ? 'Shift completed for today.'
                 : 'A fresh ledger awaits your check-in.'}
           </h2>
         </div>
@@ -512,16 +550,19 @@ function Dashboard() {
         <div className="tt-at-shift">
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>
             <div>
-              <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--tt-text-3)' }}>
-                Today&apos;s Session
+              <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: isShiftCompletedToday ? 'var(--tt-ok)' : 'var(--tt-text-3)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                {isShiftCompletedToday && <i className="fa-solid fa-circle-check" aria-hidden="true" />}
+                {isShiftCompletedToday ? 'Shift Completed' : "Today's Session"}
               </div>
               <div className="tt-mono" style={{ fontSize: 26, fontWeight: 700, marginTop: 2 }}>
                 {formatClock(elapsedSeconds)}
               </div>
             </div>
             <div style={{ fontSize: 12, color: 'var(--tt-text-2)', textAlign: 'right' }}>
-              <div>Est. leave</div>
-              <strong className="tt-mono">{estLeaveStr}</strong>
+              <div>{isShiftCompletedToday ? `In ${formatTimeLabel(firstInStr, use12Hour)}` : 'Est. leave'}</div>
+              <strong className="tt-mono">
+                {isShiftCompletedToday ? `Out ${formatTimeLabel(lastOutStr, use12Hour)}` : estLeaveStr}
+              </strong>
             </div>
           </div>
           {renderHeroControls()}
@@ -597,24 +638,37 @@ function Dashboard() {
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
             <div>
               <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--tt-text-3)' }}>
-                {isCheckedIn ? 'Active Shift' : 'Shift Timeline'}
+                {isCheckedIn ? 'Active Shift' : isShiftCompletedToday ? 'Worked Today' : 'Shift Timeline'}
               </div>
               <div className="tt-mono" style={{ fontSize: 28, fontWeight: 800, marginTop: 2 }}>
                 {formatClock(elapsedSeconds)}
               </div>
             </div>
-            <span className={`tt-live-dot ${isCheckedIn ? 'is-live' : 'is-idle'}`} />
+            {isShiftCompletedToday ? (
+              <span className="tt-shift-done-badge">
+                <i className="fa-solid fa-circle-check" aria-hidden="true" />
+                Shift Completed
+              </span>
+            ) : (
+              <span className={`tt-live-dot ${isCheckedIn ? 'is-live' : 'is-idle'}`} />
+            )}
           </div>
 
           <div>
             <div className="tt-sg-track">
-              <div className="tt-sg-fill" style={{ width: `${progressPct}%` }} />
+              <div
+                className="tt-sg-fill"
+                style={{
+                  width: `${progressPct}%`,
+                  background: isShiftCompletedToday ? 'var(--tt-ok)' : undefined,
+                }}
+              />
               <div className="tt-sg-break-mark" style={{ left: `${breakMarkPct}%` }} title={`Break ${breakStartTime || '13:00'}`} />
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: 'var(--tt-text-3)', marginTop: 6 }} className="tt-mono">
               <span>In {formatTimeLabel(firstInStr, use12Hour)}</span>
               <span>Break {formatTimeLabel(breakStartTime || '13:00', use12Hour)}</span>
-              <span>Est {estLeaveStr}</span>
+              <span>{isShiftCompletedToday ? `Out ${formatTimeLabel(lastOutStr, use12Hour)}` : `Est ${estLeaveStr}`}</span>
             </div>
           </div>
 
@@ -645,8 +699,17 @@ function Dashboard() {
           <div className="tt-sl-banner-top">
             <div style={{ minWidth: 0, flex: 1 }}>
               <div className="tt-sl-status">
-                <span className={`tt-live-dot ${isCheckedIn ? 'is-live' : 'is-idle'}`} />
-                <span>{isCheckedIn ? `Live · ${progressPct}%` : 'Standby'}</span>
+                {isShiftCompletedToday ? (
+                  <span className="tt-shift-done-badge is-banner">
+                    <i className="fa-solid fa-circle-check" aria-hidden="true" />
+                    Shift Completed
+                  </span>
+                ) : (
+                  <>
+                    <span className={`tt-live-dot ${isCheckedIn ? 'is-live' : 'is-idle'}`} />
+                    <span>{isCheckedIn ? `Live · ${progressPct}%` : 'Standby'}</span>
+                  </>
+                )}
               </div>
               <div className="tt-sl-timer tt-mono">{formatClock(elapsedSeconds)}</div>
               <div className="tt-sl-sub tt-mono">{shiftSummary}</div>
@@ -683,6 +746,17 @@ function Dashboard() {
                 <button type="button" className="tt-sl-btn-out" onClick={handlePrimaryToggle}>
                   <i className="fa-solid fa-stop" aria-hidden="true" />
                   <span>Check Out</span>
+                </button>
+              </>
+            ) : isShiftCompletedToday ? (
+              <>
+                <button type="button" className="tt-sl-btn-done" disabled aria-disabled="true">
+                  <i className="fa-solid fa-circle-check" aria-hidden="true" />
+                  <span>Checked Out</span>
+                </button>
+                <button type="button" className="tt-sl-btn-sec" style={{ flex: '0 0 auto' }} onClick={() => setShowEditToday(true)}>
+                  <i className="fa-solid fa-pen-to-square" aria-hidden="true" />
+                  <span>Edit Today</span>
                 </button>
               </>
             ) : (
@@ -777,6 +851,9 @@ function Dashboard() {
       {showManualOut && <ManualTimeModal mode="checkOut" onClose={() => setShowManualOut(false)} />}
       {showAddBreak && <AddBreakModal onClose={() => setShowAddBreak(false)} />}
       {showAddDay && <AddDayModal onClose={() => setShowAddDay(false)} />}
+      {showEditToday && todayEntry && (
+        <EditEntryModal entry={todayEntry} onClose={() => setShowEditToday(false)} />
+      )}
       {showViewHours && <ViewHoursModal onClose={() => setShowViewHours(false)} />}
       {showLeaveCalculator && (
         <LeaveCalculator

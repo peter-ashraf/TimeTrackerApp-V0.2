@@ -11,6 +11,7 @@ import { useSupabaseAuth } from "../../context/SupabaseAuthContext";
 import { useTimeEntry } from "../../context/TimeEntryContext";
 import { backgroundSync } from "../../utils/backgroundSync";
 import { notificationManager } from "../../utils/notificationManager";
+import { getLocalDateString } from "../../utils/dateUtils";
 import Header from "./RedesignHeader";
 import AppLoading from "../AppLoading";
 import RefreshIndicator from "../RefreshIndicator";
@@ -311,7 +312,7 @@ function App() {
 
   useEffect(() => {
     const handleBeforeUnload = (e) => {
-      const today = new Date().toISOString().split("T")[0];
+      const today = getLocalDateString();
       const todayEntry = entries.find((entry) => entry.date === today);
       if (todayEntry?.intervals?.length) {
         const lastInterval = todayEntry.intervals[todayEntry.intervals.length - 1];

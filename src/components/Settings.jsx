@@ -14,6 +14,7 @@ import ModalShell, { useSheetClose } from "./ModalShell";
 import AlertModal from "./AlertModal";
 import ConflictResolutionModal from "./ConflictResolutionModal";
 import { setSimpleEncryptedItem } from "../utils/simple-encryption";
+import { getLocalDateString } from "../utils/dateUtils";
 import { useUserPreferences } from "../context/UserPreferencesContext";
 import {
   saveLocalWorkFields,
@@ -1757,7 +1758,7 @@ function Settings() {
   };
 
   const handleClearCurrentDay = () => {
-    const today = new Date().toISOString().split("T")[0];
+    const today = getLocalDateString();
     const todayEntry = entries.find((e) => e.date === today);
 
     if (!todayEntry) {

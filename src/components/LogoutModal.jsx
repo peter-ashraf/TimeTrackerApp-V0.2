@@ -8,7 +8,15 @@ const LogoutModal = ({ isOpen, onClose, onConfirm, isSigningOut = false }) => {
 
   if (appStyle && appStyle !== 'classic') {
     return (
-      <ModalShell compact title="Sign out?" onClose={isSigningOut ? () => {} : onClose} closeOnOverlay={false} showCloseButton={false} maxWidth="400px">
+      <ModalShell
+        compact
+        title="Sign out?"
+        onClose={isSigningOut ? () => {} : onClose}
+        closeOnOverlay={false}
+        showCloseButton={false}
+        overlayClassName="tt-feedback-overlay"
+        maxWidth="390px"
+      >
         <div className="tt-feedback-dialog">
           <div className="tt-feedback-badge is-danger" aria-hidden="true">
             <i className="fa-solid fa-right-from-bracket" />

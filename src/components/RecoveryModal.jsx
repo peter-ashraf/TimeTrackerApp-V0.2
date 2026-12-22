@@ -9,6 +9,7 @@ import '../styles/export-modal-enhanced.css';
 import { isWorkedDay } from '../utils/entryType';
 import { parseIntervals } from '../utils/timeEntrySyncPlanner';
 import { extractBreaksFromIntervals } from '../hooks/useCalculations';
+import { getLocalDateString } from '../utils/dateUtils';
 
 const RecoveryModal = ({ onClose }) => {
   const [isScanning, setIsScanning] = useState(false);
@@ -626,7 +627,7 @@ const RecoveryModal = ({ onClose }) => {
           }
         });
 
-        const timestamp = new Date().toISOString().split('T')[0];
+        const timestamp = getLocalDateString();
         filename = `Timesheet_All_Data_${timestamp}.xlsx`;
 
         XLSX.writeFile(workbook, filename);
@@ -759,7 +760,7 @@ const RecoveryModal = ({ onClose }) => {
           XLSX.utils.book_append_sheet(workbook, worksheet, sheetName);
         });
 
-        const timestamp = new Date().toISOString().split('T')[0];
+        const timestamp = getLocalDateString();
         filename = `Timesheet_Recovery_All_Users_${timestamp}.xlsx`;
 
         XLSX.writeFile(workbook, filename);

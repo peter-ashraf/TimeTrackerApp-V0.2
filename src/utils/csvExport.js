@@ -1,3 +1,5 @@
+import { getLocalDateString } from './dateUtils';
+
 // CSV import/export functionality (exact copy from app.csv.js)
 export const exportToCSV = (entries, onAlert = null) => {
   if (!entries || entries.length === 0) {
@@ -29,7 +31,7 @@ export const exportToCSV = (entries, onAlert = null) => {
   const url = URL.createObjectURL(blob);
   
   link.setAttribute('href', url);
-  link.setAttribute('download', `timesheet_${new Date().toISOString().split('T')[0]}.csv`);
+  link.setAttribute('download', `timesheet_${getLocalDateString()}.csv`);
   link.style.visibility = 'hidden';
   
   document.body.appendChild(link);

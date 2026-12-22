@@ -1,5 +1,6 @@
 import { isWorkedDay, normalizeDuration } from './entryType';
 import { extractBreaksFromIntervals } from '../hooks/useCalculations';
+import { getLocalDateString } from './dateUtils';
 // Enhanced Excel export with formatting
 export const exportToExcel = async (data, options = {}) => {
   const XLSX = await import('xlsx');
@@ -49,7 +50,7 @@ export const exportToExcel = async (data, options = {}) => {
 
   XLSX.utils.book_append_sheet(wb, ws, sheetName);
   
-  const timestamp = new Date().toISOString().split('T')[0];
+  const timestamp = getLocalDateString();
   const fullFilename = `${filename}_${timestamp}.xlsx`;
   
   XLSX.writeFile(wb, fullFilename);
@@ -151,7 +152,7 @@ export const generatePDFReport = async (data, options = {}) => {
   pdf.text(footer, pageWidth / 2, pageHeight - 10, { align: 'center' });
 
   // Save PDF
-  const timestamp = new Date().toISOString().split('T')[0];
+  const timestamp = getLocalDateString();
   const filename = `${title.replace(/\s+/g, '_')}_${timestamp}.pdf`;
   pdf.save(filename);
   
@@ -241,7 +242,7 @@ export const generatePDFWithCharts = async (chartElements, data, options = {}) =
   }
 
   // Save PDF
-  const timestamp = new Date().toISOString().split('T')[0];
+  const timestamp = getLocalDateString();
   const filename = `${title.replace(/\s+/g, '_')}_${timestamp}.pdf`;
   pdf.save(filename);
   
@@ -456,7 +457,7 @@ export const generateReportFromTemplate = (entries, templateName, options = {}) 
   return {
     data,
     template,
-    filename: `${template.name.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}`
+    filename: `${template.name.replace(/\s+/g, '_')}_${getLocalDateString()}`
   };
 };
 
