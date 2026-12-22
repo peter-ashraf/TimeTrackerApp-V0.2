@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <link id="favicon-light" rel="icon" type="image/png" href="/TimeTrackerApp-V0.2/icons/favicon-light.png" media="(prefers-color-scheme: light)" />
     <link id="favicon-dark" rel="icon" type="image/png" href="/TimeTrackerApp-V0.2/icons/favicon-dark.png" media="(prefers-color-scheme: dark)" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
     <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com" />
@@ -14,6 +14,37 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="theme-color" content="#050507">
+    <script>
+      (function () {
+        try {
+          var validStyles = ['classic', 'daybreak', 'atelier', 'sage', 'slate'];
+          var storedStyle = localStorage.getItem('appStyle');
+          var style = validStyles.indexOf(storedStyle) !== -1 ? storedStyle : 'classic';
+          var storedTheme = localStorage.getItem('theme') || 'system';
+          var activeTheme = storedTheme === 'system'
+            ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+            : (storedTheme === 'light' ? 'light' : 'dark');
+          document.documentElement.setAttribute('data-style', style);
+          document.documentElement.setAttribute('data-theme', activeTheme);
+          if (style !== 'classic') {
+            document.documentElement.setAttribute('data-redesign', 'on');
+          } else {
+            document.documentElement.removeAttribute('data-redesign');
+          }
+          var colors = {
+            classic: { light: '#F8FAFC', dark: '#050507' },
+            daybreak: { light: '#F2F3F7', dark: '#000000' },
+            atelier: { light: '#F6F2EB', dark: '#151210' },
+            sage: { light: '#F3F5F2', dark: '#0F1412' },
+            slate: { light: '#F5F6FA', dark: '#101218' }
+          };
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta && colors[style] && colors[style][activeTheme]) {
+            meta.setAttribute('content', colors[style][activeTheme]);
+          }
+        } catch (e) {}
+      })();
+    </script>
 
     <!-- Critical CSS for above-the-fold content -->
     <style>
@@ -21,9 +52,7 @@
       body {
         margin: 0;
         padding: 0;
-        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-        background-color: #fcfcf9;
-        color: #134252;
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
       }
       #root {
         min-height: 100dvh;
@@ -56,14 +85,14 @@
         }
       })(window.location);
     </script>
-    <script type="module" crossorigin src="/TimeTrackerApp-V0.2/assets/index-DOSwq7TY.js"></script>
+    <script type="module" crossorigin src="/TimeTrackerApp-V0.2/assets/index-CiPf-X-9.js"></script>
     <link rel="modulepreload" crossorigin href="/TimeTrackerApp-V0.2/assets/router-HKXEl7IB.js">
     <link rel="modulepreload" crossorigin href="/TimeTrackerApp-V0.2/assets/pdf-vendor-i3crsFhZ.js">
     <link rel="modulepreload" crossorigin href="/TimeTrackerApp-V0.2/assets/supabase-ZGwvL21I.js">
-    <link rel="stylesheet" crossorigin href="/TimeTrackerApp-V0.2/assets/index-DdMnxZ9Z.css">
+    <link rel="stylesheet" crossorigin href="/TimeTrackerApp-V0.2/assets/index-DZ8NpwKM.css">
   <link rel="manifest" href="/TimeTrackerApp-V0.2/manifest.webmanifest"><script id="vite-plugin-pwa:register-sw" src="/TimeTrackerApp-V0.2/registerSW.js"></script></head>
 
   <body>
-    <div id="root"></div>
+    <div id="root"></div>
   </body>
 </html>
