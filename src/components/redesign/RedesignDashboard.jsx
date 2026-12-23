@@ -803,7 +803,7 @@ function Dashboard() {
             : renderDaybreak()}
 
       {showQuickLog && (
-        <ModalShell compact title="Quick Log" onClose={() => setShowQuickLog(false)}>
+        <ModalShell title="Quick Log" onClose={() => setShowQuickLog(false)} contentClassName="tt-quick-log-modal">
           <div className="modal-header">
             <h2 style={{ margin: 0, fontSize: 16 }}>Quick Log</h2>
           </div>

@@ -1,16 +1,23 @@
-import React, { useState, useEffect, Suspense } from "react";
+import React, { useState, useEffect, useMemo, Suspense } from "react";
 import { useTimeTracker } from '../../context/TimeTrackerContext';
 import { getDisplayName, getInitials } from '../../utils/displayName';
 import { useSupabaseAuth } from "../../context/SupabaseAuthContext";
 import OfflineIndicator from "./RedesignOfflineIndicator";
 import SessionToast from "../SessionToast";
 import { CLOUD_AUTH_EVENT } from '../../utils/authHealth';
+import { getHeaderGreeting } from '../../utils/headerGreeting';
 
 const UserSettingsModal = React.lazy(() => import("../UserSettingsModal"));
 
 function Header({ currentView, setCurrentView, isHeaderCollapsed, onRefresh, onSyncToCloud, onSyncFromCloud }) {
-  const { theme, setTheme, activeTheme, appStyle, employee } = useTimeTracker();
+  const { theme, setTheme, activeTheme, appStyle, employee, entries } = useTimeTracker();
   const { currentUser, logout, isLoggingOut, showSessionWarning, setShowSessionWarning } = useSupabaseAuth();
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 60000);
+    return () => clearInterval(timer);
+  }, []);
 
   const [cloudAuthMessage, setCloudAuthMessage] = useState(
     () => (typeof window !== 'undefined' && window.__ttCloudAuthFailure) || '',
@@ -100,6 +107,10 @@ function Header({ currentView, setCurrentView, isHeaderCollapsed, onRefresh, onS
   ];
 
   const pageTitle = navItems.find((item) => item.id === currentView)?.label || 'Today';
+  const { greeting, subtitle } = useMemo(
+    () => getHeaderGreeting({ displayName, entries, now }),
+    [displayName, entries, now],
+  );
   const modeIcon = theme === 'system' ? 'fa-circle-half-stroke' : activeTheme === 'dark' ? 'fa-sun' : 'fa-moon';
   const modeLabel = theme === 'system' ? 'Theme: System' : activeTheme === 'dark' ? 'Theme: Dark' : 'Theme: Light';
 
@@ -109,19 +120,11 @@ function Header({ currentView, setCurrentView, isHeaderCollapsed, onRefresh, onS
         <div className="tt-header-inner">
           <div className="tt-header-left">
             <h1 className={`tt-header-title ${isAtelier ? 'tt-serif' : ''}`}>{pageTitle}</h1>
-            <nav className="tt-desktop-nav" aria-label="Primary navigation">
-              {navItems.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={`tt-desktop-nav-btn ${currentView === item.id ? 'active' : ''}`}
-                  onClick={() => setCurrentView(item.id)}
-                  aria-current={currentView === item.id ? 'page' : undefined}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </nav>
+          </div>
+
+          <div className="tt-header-center">
+            <div className={`tt-header-greeting ${isAtelier ? 'tt-serif' : ''}`}>{greeting}</div>
+            <div className="tt-header-quote">{subtitle}</div>
           </div>
 
           <div className="tt-header-right">

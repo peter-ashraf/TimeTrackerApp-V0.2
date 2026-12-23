@@ -328,14 +328,9 @@ const validatePeriodDates = (start, end, existingPeriods, editingId = null) => {
   const durationDays =
     Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24)) + 1;
 
-  // FIXED: Check for reasonable duration (1 to 35 days)
+  // Check for minimum duration
   if (durationDays < 1) {
     errors.push("Period must be at least 1 day long");
-  }
-  if (durationDays > 35) {
-    errors.push(
-      `Period cannot exceed 35 days (currently ${durationDays} days)`,
-    );
   }
 
   // Only check overlaps if duration is valid (to avoid confusing error messages)

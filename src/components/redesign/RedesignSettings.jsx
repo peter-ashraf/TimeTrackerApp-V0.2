@@ -106,7 +106,6 @@ const validatePeriodDates = (start, end, existingPeriods, editingId = null) => {
   }
   const durationDays = Math.ceil((endDate - startDate) / 86400000) + 1;
   if (durationDays < 1) errors.push("Period must be at least 1 day long");
-  if (durationDays > 35) errors.push(`Period cannot exceed 35 days (currently ${durationDays} days)`);
   if (errors.length > 0) return errors;
 
   const others = existingPeriods.filter((p) => p.id !== editingId);
@@ -489,7 +488,7 @@ function RedesignSettings() {
   };
 
   const handleSetCurrentPeriod = async (period) => {
-    if (!period || period.id?.startsWith("period-") || settingCurrentPeriodId) return;
+    if (!period || settingCurrentPeriodId) return;
     setSettingCurrentPeriodId(period.id);
     try {
       const result = await setCurrentPeriod(period.id);
@@ -832,7 +831,7 @@ function RedesignSettings() {
               <button
                 type="button"
                 className="tt-btn tt-btn--secondary tt-btn--sm"
-                disabled={p.id?.startsWith("period-") || settingCurrentPeriodId === p.id}
+                disabled={settingCurrentPeriodId === p.id}
                 onClick={() => handleSetCurrentPeriod(p)}
               >
                 {settingCurrentPeriodId === p.id ? "…" : "Set Active"}
@@ -942,7 +941,18 @@ function RedesignSettings() {
                   <div className="tt-form-row">
                     <label className="tt-form-label">Count</label>
                     {reminderCount === "custom" ? (
-                      <input type="number" inputMode="numeric" className="tt-field tt-mono" value={customReminderCount} onChange={(e) => setCustomReminderCount(e.target.value)} min="1" max="100" />
+                      <div className="tt-custom-input-wrap">
+                        <input type="number" inputMode="numeric" className="tt-field tt-mono" value={customReminderCount} onChange={(e) => setCustomReminderCount(e.target.value)} min="1" max="100" />
+                        <button
+                          type="button"
+                          className="tt-custom-reset-btn"
+                          title="Choose from presets"
+                          aria-label="Choose count from presets"
+                          onClick={() => setReminderCount(REMINDER_COUNT_PRESETS[0] || "3")}
+                        >
+                          <i className="fa-solid fa-chevron-down" aria-hidden="true" />
+                        </button>
+                      </div>
                     ) : (
                       <CustomSelect
                         name="reminderCount"
@@ -955,7 +965,18 @@ function RedesignSettings() {
                   <div className="tt-form-row">
                     <label className="tt-form-label">Interval (min)</label>
                     {reminderInterval === "custom" ? (
-                      <input type="number" inputMode="numeric" className="tt-field tt-mono" value={customReminderInterval} onChange={(e) => setCustomReminderInterval(e.target.value)} min="1" max="1440" />
+                      <div className="tt-custom-input-wrap">
+                        <input type="number" inputMode="numeric" className="tt-field tt-mono" value={customReminderInterval} onChange={(e) => setCustomReminderInterval(e.target.value)} min="1" max="1440" />
+                        <button
+                          type="button"
+                          className="tt-custom-reset-btn"
+                          title="Choose from presets"
+                          aria-label="Choose interval from presets"
+                          onClick={() => setReminderInterval(REMINDER_INTERVAL_PRESETS[0] || "5")}
+                        >
+                          <i className="fa-solid fa-chevron-down" aria-hidden="true" />
+                        </button>
+                      </div>
                     ) : (
                       <CustomSelect
                         name="reminderInterval"
@@ -1160,13 +1181,16 @@ function RedesignSettings() {
 
   // ATELIER & SAGE: Smooth CSS grid accordions / grouped expandable cards
   const renderAccordions = () => (
-    <div className="tt-scroll-area" style={{ display: "flex", flexDirection: "column", gap: appStyle === "sage" ? 9 : 0, paddingBottom: 14 }}>
+    <div
+      className={`tt-scroll-area tt-acc-list ${openAccordion ? "has-open" : ""}`}
+      style={{ display: "flex", flexDirection: "column", gap: appStyle === "sage" ? 9 : 0, paddingBottom: 14 }}
+    >
       {SECTIONS.map((s) => {
         const isOpen = openAccordion === s.id;
         return (
           <div key={s.id} className={`tt-acc-item ${isOpen ? "open" : ""}`}>
             <button type="button" className="tt-acc-head" onClick={() => setOpenAccordion(isOpen ? null : s.id)} aria-expanded={isOpen}>
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <div className="tt-acc-head-main">
                 {appStyle === "sage" && (
                   <span className={`tt-st-row-icon ${s.id === "more" ? "danger" : ""}`}>
                     <i className={`fa-solid ${s.icon}`} aria-hidden="true" />
@@ -1174,7 +1198,7 @@ function RedesignSettings() {
                 )}
                 <div>
                   <div className={appStyle === "atelier" ? "tt-serif" : ""} style={{ fontSize: 14.5, fontWeight: 700 }}>{s.label}</div>
-                  <div style={{ fontSize: 11.5, color: "var(--tt-text-3)" }}>{s.desc}</div>
+                  <div className="tt-acc-desc" style={{ fontSize: 11.5, color: "var(--tt-text-3)" }}>{s.desc}</div>
                 </div>
               </div>
               <i className="fa-solid fa-chevron-down tt-acc-chev" aria-hidden="true" />

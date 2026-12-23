@@ -34,7 +34,10 @@ function BottomNav({ currentView, setCurrentView }) {
   const btnRefs = useRef({});
   const animTimerRef = useRef(null);
   const settleTimerRef = useRef(null);
+  const rippleIdRef = useRef(0);
+  const rippleTimersRef = useRef([]);
   const [animatingTab, setAnimatingTab] = useState(null);
+  const [ripples, setRipples] = useState([]);
 
   const isAtelier = appStyle === 'atelier';
   const items = [
@@ -70,13 +73,13 @@ function BottomNav({ currentView, setCurrentView }) {
     const startedAt = performance.now();
     const tick = (now) => {
       syncPill(true);
-      if (now - startedAt < 460) {
+      if (now - startedAt < 600) {
         rafId = requestAnimationFrame(tick);
       }
     };
     rafId = requestAnimationFrame(tick);
     clearTimeout(settleTimerRef.current);
-    settleTimerRef.current = setTimeout(() => syncPill(false), 480);
+    settleTimerRef.current = setTimeout(() => syncPill(false), 620);
 
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
@@ -98,15 +101,31 @@ function BottomNav({ currentView, setCurrentView }) {
       if (ro) ro.disconnect();
       window.removeEventListener('resize', onResize);
       clearTimeout(animTimerRef.current);
+      rippleTimersRef.current.forEach((t) => clearTimeout(t));
+      rippleTimersRef.current = [];
     };
   }, [syncPill]);
 
   const handleSelect = (id, event) => {
-    event?.currentTarget?.blur?.();
+    const btn = event?.currentTarget;
+    if (btn) {
+      const rect = btn.getBoundingClientRect();
+      const size = Math.max(rect.width, rect.height) * 1.9;
+      const isKeyboard = !event.clientX && !event.clientY;
+      const x = isKeyboard ? rect.width / 2 : event.clientX - rect.left;
+      const y = isKeyboard ? rect.height / 2 : event.clientY - rect.top;
+      const rippleId = ++rippleIdRef.current;
+      setRipples((prev) => [...prev, { id: rippleId, tabId: id, x, y, size }]);
+      const t = setTimeout(() => {
+        setRipples((prev) => prev.filter((r) => r.id !== rippleId));
+      }, 780);
+      rippleTimersRef.current.push(t);
+    }
+    btn?.blur?.();
     setAnimatingTab(null);
     requestAnimationFrame(() => setAnimatingTab(id));
     clearTimeout(animTimerRef.current);
-    animTimerRef.current = setTimeout(() => setAnimatingTab(null), 580);
+    animTimerRef.current = setTimeout(() => setAnimatingTab(null), 820);
     setCurrentView(id);
   };
 
@@ -126,6 +145,21 @@ function BottomNav({ currentView, setCurrentView }) {
               aria-current={isActive ? 'page' : undefined}
               onClick={(e) => handleSelect(id, e)}
             >
+              {ripples
+                .filter((r) => r.tabId === id)
+                .map((r) => (
+                  <span
+                    key={r.id}
+                    className="tt-nav-ripple"
+                    style={{
+                      left: r.x - r.size / 2,
+                      top: r.y - r.size / 2,
+                      width: r.size,
+                      height: r.size,
+                    }}
+                    aria-hidden="true"
+                  />
+                ))}
               <Icon />
               <span className="mob-nav-label">{label}</span>
             </button>
