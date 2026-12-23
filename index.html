@@ -12,7 +12,7 @@
     <link id="apple-touch-icon-dark" rel="apple-touch-icon" href="/icons/icon-dark.png" media="(prefers-color-scheme: dark)" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#050507">
     <script>
       (function () {
@@ -26,6 +26,7 @@
             : (storedTheme === 'light' ? 'light' : 'dark');
           document.documentElement.setAttribute('data-style', style);
           document.documentElement.setAttribute('data-theme', activeTheme);
+          document.documentElement.style.colorScheme = activeTheme;
           if (style !== 'classic') {
             document.documentElement.setAttribute('data-redesign', 'on');
           } else {
@@ -38,9 +39,13 @@
             sage: { light: '#F3F5F2', dark: '#0F1412' },
             slate: { light: '#F5F6FA', dark: '#101218' }
           };
-          var meta = document.querySelector('meta[name="theme-color"]');
-          if (meta && colors[style] && colors[style][activeTheme]) {
-            meta.setAttribute('content', colors[style][activeTheme]);
+          var color = colors[style] && colors[style][activeTheme];
+          if (color) {
+            document.documentElement.style.backgroundColor = color;
+            var meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) {
+              meta.setAttribute('content', color);
+            }
           }
         } catch (e) {}
       })();

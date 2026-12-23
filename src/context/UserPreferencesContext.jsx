@@ -681,18 +681,24 @@ export const UserPreferencesProvider = ({ children }) => {
     );
   }, [reminderSettings, currentUser]);
 
-  // Update theme-color meta tag for PWA and iOS status bar
+  // Update theme-color meta tag for PWA and iOS status bar (replace node so iOS WebKit picks up live changes)
   const updateThemeColorMeta = useCallback((currentActiveTheme, currentStyle = "classic") => {
-    let meta = document.querySelector('meta[name="theme-color"]');
-    if (!meta) {
-      meta = document.createElement("meta");
-      meta.name = "theme-color";
-      document.getElementsByTagName("head")[0].appendChild(meta);
-    }
-
     const palette = STYLE_THEME_COLORS[currentStyle] || STYLE_THEME_COLORS.classic;
     const color = currentActiveTheme === "dark" ? palette.dark : palette.light;
-    meta.setAttribute("content", color);
+
+    const existingMetas = document.querySelectorAll('meta[name="theme-color"]');
+    existingMetas.forEach((node) => node.remove());
+
+    const meta = document.createElement("meta");
+    meta.name = "theme-color";
+    meta.content = color;
+    document.head.appendChild(meta);
+
+    document.documentElement.style.backgroundColor = color;
+    document.documentElement.style.colorScheme = currentActiveTheme;
+    if (document.body) {
+      document.body.style.backgroundColor = color;
+    }
   }, []);
 
   // Persist UI preferences and handle theme & style changes
