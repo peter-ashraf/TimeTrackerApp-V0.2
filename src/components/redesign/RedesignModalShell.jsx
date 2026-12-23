@@ -91,6 +91,77 @@ function ModalShell({
     });
   }, []);
 
+  // iOS Safari / standalone PWA keyboard avoidance: lift bottom sheets above
+  // the soft keyboard via visualViewport and keep focused inputs scrolled into view.
+  useEffect(() => {
+    const overlay = overlayRef.current;
+    const sheet = sheetRef.current;
+    if (!overlay || !sheet || typeof window === 'undefined') return undefined;
+
+    const vv = window.visualViewport;
+    const scrollFocusedIntoView = (target) => {
+      if (!target || typeof target.scrollIntoView !== 'function') return;
+      try {
+        target.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' });
+      } catch {
+        target.scrollIntoView(false);
+      }
+    };
+
+    const syncViewport = () => {
+      if (!vv) return;
+      const kbInset = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+      overlay.style.setProperty('--tt-kb-inset', `${kbInset}px`);
+      overlay.style.setProperty('--tt-vv-height', `${Math.round(vv.height)}px`);
+      if (kbInset > 60) {
+        overlay.classList.add('is-keyboard-open');
+        const active = document.activeElement;
+        if (active && sheet.contains(active) && active.matches('input, textarea, select')) {
+          requestAnimationFrame(() => scrollFocusedIntoView(active));
+        }
+      } else {
+        overlay.classList.remove('is-keyboard-open');
+      }
+    };
+
+    let focusTimer1;
+    let focusTimer2;
+    const handleFocusIn = (e) => {
+      const target = e.target;
+      if (!target || !target.matches || !target.matches('input, textarea, select')) return;
+      clearTimeout(focusTimer1);
+      clearTimeout(focusTimer2);
+      focusTimer1 = setTimeout(() => {
+        syncViewport();
+        scrollFocusedIntoView(target);
+      }, 120);
+      focusTimer2 = setTimeout(() => {
+        syncViewport();
+        scrollFocusedIntoView(target);
+      }, 340);
+    };
+
+    syncViewport();
+    if (vv) {
+      vv.addEventListener('resize', syncViewport);
+      vv.addEventListener('scroll', syncViewport);
+    }
+    sheet.addEventListener('focusin', handleFocusIn);
+
+    return () => {
+      clearTimeout(focusTimer1);
+      clearTimeout(focusTimer2);
+      if (vv) {
+        vv.removeEventListener('resize', syncViewport);
+        vv.removeEventListener('scroll', syncViewport);
+      }
+      sheet.removeEventListener('focusin', handleFocusIn);
+      overlay.style.removeProperty('--tt-kb-inset');
+      overlay.style.removeProperty('--tt-vv-height');
+      overlay.classList.remove('is-keyboard-open');
+    };
+  }, []);
+
   const isCompact = isCompactModal(compact, contentClassName);
 
   const overlayClass = [

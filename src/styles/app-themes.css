@@ -623,17 +623,18 @@ html.tt-shell-locked[data-redesign="on"] .tt-app-shell {
   font-size: 0.72rem;
   font-weight: 500;
   color: var(--tt-text-3);
-  line-height: 1.25;
+  line-height: 1.28;
   margin-top: 2px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: break-word;
 }
 
 @media (min-width: 769px) {
   .tt-header-inner {
-    height: 64px;
-    padding: 0 24px;
+    min-height: 64px;
+    padding: 8px 24px;
     display: grid;
     grid-template-columns: 1fr auto 1fr;
     align-items: center;
@@ -4769,3 +4770,23 @@ html[data-redesign="on"][data-style="daybreak"] .tt-net-banner { border-radius: 
 html[data-redesign="on"][data-style="atelier"] .tt-net-banner { border-radius: 3px !important; border-left: 3px solid var(--tt-accent) !important; }
 html[data-redesign="on"][data-style="sage"] .tt-net-banner { border-radius: 9999px !important; }
 html[data-redesign="on"][data-style="slate"] .tt-net-banner { border-radius: 6px !important; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important; }
+
+/* --- 6. iOS Soft Keyboard Avoidance for All Redesigned Modals --- */
+html[data-redesign="on"] body #bento-modal-overlay-id.tt-modal-overlay.is-keyboard-open {
+  padding-bottom: var(--tt-kb-inset, 0px) !important;
+  transition: padding-bottom 0.16s ease-out;
+}
+html[data-redesign="on"][data-style="sage"] body #bento-modal-overlay-id.tt-modal-overlay.is-keyboard-open {
+  padding-bottom: calc(10px + var(--tt-kb-inset, 0px)) !important;
+}
+html[data-redesign="on"][data-style="atelier"] body #bento-modal-overlay-id.tt-modal-overlay.is-keyboard-open {
+  align-items: flex-end !important;
+  padding-bottom: calc(12px + var(--tt-kb-inset, 0px)) !important;
+}
+html[data-redesign="on"] body #bento-modal-overlay-id.tt-modal-overlay.is-keyboard-open .modal-content.tt-modal-sheet {
+  max-height: calc(var(--tt-vv-height, 100dvh) - 18px) !important;
+}
+html[data-redesign="on"] body #bento-modal-overlay-id.tt-modal-overlay.is-keyboard-open .modal-content.tt-modal-sheet .modal-body,
+html[data-redesign="on"] body #bento-modal-overlay-id.tt-modal-overlay.is-keyboard-open .modal-content.tt-modal-sheet .tt-eem-body {
+  padding-bottom: 28px !important;
+}

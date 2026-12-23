@@ -1252,7 +1252,6 @@ function RedesignSettings() {
       {/* Add / Edit Pay Period Modal — 4-style chrome + non-overflowing iOS date inputs */}
       {showAddPeriod && (
         <ModalShell
-          compact
           showCloseButton={false}
           title={editingPeriodId ? "Edit Pay Period" : "Add Pay Period"}
           contentClassName={`tt-period-modal tt-eem tt-eem--${appStyle}`}
