@@ -3751,3 +3751,607 @@ html[data-redesign="on"] .tt-net-action:hover:not(:disabled) {
   filter: brightness(0.96);
 }
 
+
+/* ============================================================================
+   STRUCTURAL 4-STYLE COMPONENT REDESIGNS (MODALS, DIALOGS, TOASTS, BANNERS)
+   Strictly scoped under html[data-redesign="on"] — Classic is 100% untouched.
+   ============================================================================ */
+
+/* --- 1. Mobile Ergonomics & iOS Date/Time Input Containment --- */
+html[data-redesign="on"],
+html[data-redesign="on"] body,
+html[data-redesign="on"] button,
+html[data-redesign="on"] a,
+html[data-redesign="on"] input,
+html[data-redesign="on"] select,
+html[data-redesign="on"] textarea,
+html[data-redesign="on"] label {
+  touch-action: manipulation;
+}
+
+@media (max-width: 768px) {
+  html[data-redesign="on"] input,
+  html[data-redesign="on"] select,
+  html[data-redesign="on"] textarea {
+    font-size: 16px !important;
+  }
+}
+
+html[data-redesign="on"] input[type="date"],
+html[data-redesign="on"] input[type="time"],
+html[data-redesign="on"] .tt-date-input {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  min-height: 44px;
+  text-align: left;
+}
+
+html[data-redesign="on"] .tt-form-row,
+html[data-redesign="on"] .date-pair-grid,
+html[data-redesign="on"] .date-pair-grid > *,
+html[data-redesign="on"] .tt-period-date-stack,
+html[data-redesign="on"] .tt-period-date-stack > * {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box;
+}
+
+html[data-redesign="on"] .tt-period-date-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* --- 2. 4 Structurally Distinct Modal Shells (All Modals) --- */
+
+/* Daybreak: Native iOS Bottom Sheet with insetGrouped background */
+html[data-redesign="on"][data-style="daybreak"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet:not(.tt-dlg-card-db) {
+  background: var(--tt-bg) !important;
+  border-radius: 26px 26px 0 0 !important;
+  border: 1px solid var(--tt-border) !important;
+  border-bottom: none !important;
+}
+@media (min-width: 769px) {
+  html[data-redesign="on"][data-style="daybreak"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet:not(.tt-dlg-card-db) {
+    border-radius: 24px !important;
+    border-bottom: 1px solid var(--tt-border) !important;
+  }
+}
+
+/* Atelier: Centered Editorial Print Card (no bottom sheet grabber, sharp 4px corners, serif titles, underline inputs) */
+html[data-redesign="on"][data-style="atelier"] body #bento-modal-overlay-id.tt-modal-overlay {
+  align-items: center !important;
+  padding: 16px !important;
+}
+html[data-redesign="on"][data-style="atelier"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet {
+  background: var(--tt-surface) !important;
+  border-radius: 4px !important;
+  border: 1px solid var(--tt-border-strong) !important;
+  box-shadow: 0 24px 64px rgba(24, 18, 12, 0.22) !important;
+  max-height: 88dvh !important;
+}
+html[data-redesign="on"][data-style="atelier"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .tt-sheet-handle-wrap {
+  display: none !important;
+}
+html[data-redesign="on"][data-style="atelier"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .modal-header h2,
+html[data-redesign="on"][data-style="atelier"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .modal-header h3,
+html[data-redesign="on"][data-style="atelier"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .spoke-header-title {
+  font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif !important;
+  font-weight: 500 !important;
+  font-size: 21px !important;
+  letter-spacing: -0.015em !important;
+}
+html[data-redesign="on"][data-style="atelier"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .bento-modal-card,
+html[data-redesign="on"][data-style="atelier"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .spoke-card,
+html[data-redesign="on"][data-style="atelier"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .current-info-card {
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid var(--tt-divider) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 12px 0 !important;
+}
+html[data-redesign="on"][data-style="atelier"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet input[type="text"],
+html[data-redesign="on"][data-style="atelier"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet input[type="date"],
+html[data-redesign="on"][data-style="atelier"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet input[type="time"],
+html[data-redesign="on"][data-style="atelier"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet input[type="number"],
+html[data-redesign="on"][data-style="atelier"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet input[type="password"],
+html[data-redesign="on"][data-style="atelier"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet select,
+html[data-redesign="on"][data-style="atelier"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet textarea {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1.5px solid var(--tt-border-strong) !important;
+  border-radius: 0 !important;
+  padding-left: 2px !important;
+  padding-right: 2px !important;
+}
+html[data-redesign="on"][data-style="atelier"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet input:focus,
+html[data-redesign="on"][data-style="atelier"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet textarea:focus,
+html[data-redesign="on"][data-style="atelier"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet select:focus {
+  border-bottom-color: var(--tt-accent) !important;
+  box-shadow: none !important;
+}
+html[data-redesign="on"][data-style="atelier"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .btn-primary,
+html[data-redesign="on"][data-style="atelier"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .btn-secondary {
+  border-radius: 3px !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.06em !important;
+  font-size: 12px !important;
+}
+
+/* Sage: Floating Organic Card (detached inset margins on mobile, 26px radius, soft-fill borderless inputs, full-pill buttons) */
+html[data-redesign="on"][data-style="sage"] body #bento-modal-overlay-id.tt-modal-overlay {
+  padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+}
+html[data-redesign="on"][data-style="sage"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet {
+  background: var(--tt-surface) !important;
+  border-radius: 26px !important;
+  border: 1px solid var(--tt-border) !important;
+  box-shadow: var(--tt-shadow-lg) !important;
+}
+html[data-redesign="on"][data-style="sage"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .bento-modal-card,
+html[data-redesign="on"][data-style="sage"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .spoke-card {
+  background: var(--tt-surface-2) !important;
+  border: none !important;
+  border-radius: 18px !important;
+  box-shadow: none !important;
+}
+html[data-redesign="on"][data-style="sage"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet input[type="text"],
+html[data-redesign="on"][data-style="sage"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet input[type="date"],
+html[data-redesign="on"][data-style="sage"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet input[type="time"],
+html[data-redesign="on"][data-style="sage"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet input[type="number"],
+html[data-redesign="on"][data-style="sage"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet input[type="password"],
+html[data-redesign="on"][data-style="sage"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet select,
+html[data-redesign="on"][data-style="sage"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet textarea {
+  background: var(--tt-surface-2) !important;
+  border: 1.5px solid transparent !important;
+  border-radius: 14px !important;
+}
+html[data-redesign="on"][data-style="sage"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .btn-primary,
+html[data-redesign="on"][data-style="sage"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .btn-secondary {
+  border-radius: 9999px !important;
+}
+
+/* Slate: Technical Studio Panel (crisp 10px radius, 1px strong border, mono uppercase labels, 6px dense inputs) */
+html[data-redesign="on"][data-style="slate"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet {
+  background: var(--tt-surface) !important;
+  border-radius: 10px !important;
+  border: 1px solid var(--tt-border-strong) !important;
+}
+html[data-redesign="on"][data-style="slate"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .bento-modal-card-label {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.06em !important;
+  font-size: 11px !important;
+}
+html[data-redesign="on"][data-style="slate"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .bento-modal-card,
+html[data-redesign="on"][data-style="slate"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .spoke-card {
+  background: var(--tt-bg) !important;
+  border: 1px solid var(--tt-border) !important;
+  border-radius: 8px !important;
+}
+html[data-redesign="on"][data-style="slate"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet input[type="text"],
+html[data-redesign="on"][data-style="slate"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet input[type="date"],
+html[data-redesign="on"][data-style="slate"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet input[type="time"],
+html[data-redesign="on"][data-style="slate"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet input[type="number"],
+html[data-redesign="on"][data-style="slate"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet input[type="password"],
+html[data-redesign="on"][data-style="slate"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet select,
+html[data-redesign="on"][data-style="slate"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet textarea {
+  border-radius: 6px !important;
+  border: 1px solid var(--tt-border-strong) !important;
+  background: var(--tt-surface) !important;
+}
+html[data-redesign="on"][data-style="slate"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .btn-primary,
+html[data-redesign="on"][data-style="slate"] body #bento-modal-overlay-id .modal-content.tt-modal-sheet .btn-secondary {
+  border-radius: 6px !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+  font-size: 12.5px !important;
+  letter-spacing: 0.03em !important;
+}
+
+/* --- 3. 4 Structurally Distinct Feedback Dialogs (RedesignDialog) --- */
+html[data-redesign="on"] body #bento-modal-overlay-id.tt-feedback-overlay {
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 20px !important;
+}
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-dlg-card-db,
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-dlg-card-at,
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-dlg-card-sg,
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-dlg-card-sl {
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-dlg-card-db {
+  width: min(306px, 100%) !important;
+  border-radius: 18px !important;
+  background: var(--tt-surface) !important;
+  border: 1px solid var(--tt-border) !important;
+  box-shadow: var(--tt-shadow-lg) !important;
+}
+
+/* Daybreak iOS Alert Card */
+.tt-dlg-db { text-align: center; color: var(--tt-text); }
+.tt-dlg-db-body { padding: 22px 18px 18px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.tt-dlg-db-icon {
+  width: 40px; height: 40px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 17px; margin-bottom: 4px;
+  background: var(--tt-accent-soft); color: var(--tt-accent);
+}
+.tt-dlg-db-icon.is-danger, .tt-dlg-db-icon.is-error, .tt-dlg-db-icon.is-logout { background: var(--tt-danger-soft); color: var(--tt-danger); }
+.tt-dlg-db-icon.is-warning { background: var(--tt-warn-soft); color: var(--tt-warn); }
+.tt-dlg-db-icon.is-success { background: var(--tt-ok-soft); color: var(--tt-ok); }
+.tt-dlg-db-title { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.015em; color: var(--tt-text); }
+.tt-dlg-db-msg { margin: 2px 0 0; font-size: 13.5px; line-height: 1.42; color: var(--tt-text-2); white-space: pre-line; }
+.tt-dlg-db-btns { display: flex; border-top: 1px solid var(--tt-divider); }
+.tt-dlg-db-btns.is-stacked { flex-direction: column; }
+.tt-dlg-db-btn {
+  flex: 1; background: transparent; border: none; padding: 13px 12px;
+  font-size: 16px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  color: var(--tt-accent); transition: background 0.14s ease;
+}
+.tt-dlg-db-btn:active { background: var(--tt-surface-2); }
+.tt-dlg-db-btn + .tt-dlg-db-btn { border-left: 1px solid var(--tt-divider); }
+.tt-dlg-db-btns.is-stacked .tt-dlg-db-btn + .tt-dlg-db-btn { border-left: none; border-top: 1px solid var(--tt-divider); }
+.tt-dlg-db-btn.is-cancel { font-weight: 400; color: var(--tt-accent); }
+.tt-dlg-db-btn.is-confirm { font-weight: 700; }
+.tt-dlg-db-btn.is-danger { color: var(--tt-danger); }
+.tt-dlg-db-btn.is-success { color: var(--tt-ok); }
+.tt-dlg-db-btn.is-warning { color: var(--tt-warn); }
+
+/* Atelier Editorial Stamp Dialog */
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-dlg-card-at {
+  width: min(380px, 100%) !important;
+  border-radius: 4px !important;
+  background: var(--tt-surface) !important;
+  border: 1px solid var(--tt-border-strong) !important;
+}
+.tt-dlg-at { padding: 22px 22px 18px; text-align: left; color: var(--tt-text); }
+.tt-dlg-at-eyebrow {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-size: 10.5px; font-weight: 700; letter-spacing: 0.12em; color: var(--tt-text-3);
+  margin-bottom: 8px;
+}
+.tt-dlg-at-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--tt-accent); }
+.tt-dlg-at-dot.is-danger, .tt-dlg-at-dot.is-error, .tt-dlg-at-dot.is-logout { background: var(--tt-danger); }
+.tt-dlg-at-dot.is-warning { background: var(--tt-warn); }
+.tt-dlg-at-dot.is-success { background: var(--tt-ok); }
+.tt-dlg-at-title {
+  margin: 0 0 8px;
+  font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+  font-size: 22px; font-weight: 500; letter-spacing: -0.015em; color: var(--tt-text);
+}
+.tt-dlg-at-msg { margin: 0; font-size: 14px; line-height: 1.5; color: var(--tt-text-2); white-space: pre-line; }
+.tt-dlg-at-rule { height: 1px; background: var(--tt-divider); margin: 18px 0 14px; }
+.tt-dlg-at-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.tt-dlg-at-btn {
+  padding: 9px 16px; border-radius: 3px; font-size: 12px; font-weight: 700;
+  letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+.tt-dlg-at-btn.is-cancel { background: transparent; border: 1px solid var(--tt-border-strong); color: var(--tt-text-2); }
+.tt-dlg-at-btn.is-confirm { background: var(--tt-accent); border: 1px solid var(--tt-accent); color: var(--tt-accent-fg); }
+.tt-dlg-at-btn.is-confirm.is-danger { background: var(--tt-danger); border-color: var(--tt-danger); color: #fff; }
+.tt-dlg-at-btn.is-confirm.is-success { background: var(--tt-ok); border-color: var(--tt-ok); color: #fff; }
+.tt-dlg-at-btn.is-confirm.is-warning { background: var(--tt-warn); border-color: var(--tt-warn); color: #fff; }
+
+/* Sage Organic Pill Dialog */
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-dlg-card-sg {
+  width: min(356px, 100%) !important;
+  border-radius: 26px !important;
+  background: var(--tt-surface) !important;
+  border: 1px solid var(--tt-border) !important;
+}
+.tt-dlg-sg { padding: 24px 20px 20px; text-align: center; color: var(--tt-text); display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.tt-dlg-sg-badge {
+  width: 52px; height: 52px; border-radius: 18px;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 20px;
+  background: var(--tt-accent-soft); color: var(--tt-accent);
+}
+.tt-dlg-sg-badge.is-danger, .tt-dlg-sg-badge.is-error, .tt-dlg-sg-badge.is-logout { background: var(--tt-danger-soft); color: var(--tt-danger); }
+.tt-dlg-sg-badge.is-warning { background: var(--tt-warn-soft); color: var(--tt-warn); }
+.tt-dlg-sg-badge.is-success { background: var(--tt-ok-soft); color: var(--tt-ok); }
+.tt-dlg-sg-title { margin: 2px 0 0; font-size: 18px; font-weight: 700; color: var(--tt-text); }
+.tt-dlg-sg-msg { margin: 0; font-size: 14px; line-height: 1.48; color: var(--tt-text-2); white-space: pre-line; }
+.tt-dlg-sg-actions { display: flex; gap: 8px; width: 100%; margin-top: 8px; }
+.tt-dlg-sg-actions.is-stacked { flex-direction: column; }
+.tt-dlg-sg-btn {
+  flex: 1; padding: 12px 16px; border-radius: 9999px; border: none; font-size: 14.5px; font-weight: 700;
+  cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+.tt-dlg-sg-btn.is-cancel { background: var(--tt-surface-2); color: var(--tt-text-2); }
+.tt-dlg-sg-btn.is-confirm { background: var(--tt-accent); color: var(--tt-accent-fg); }
+.tt-dlg-sg-btn.is-confirm.is-danger { background: var(--tt-danger); color: #fff; }
+.tt-dlg-sg-btn.is-confirm.is-success { background: var(--tt-ok); color: #fff; }
+.tt-dlg-sg-btn.is-confirm.is-warning { background: var(--tt-warn); color: #fff; }
+
+/* Slate Technical Studio Alert */
+html[data-redesign="on"] body #bento-modal-overlay-id .modal-content.tt-dlg-card-sl {
+  width: min(396px, 100%) !important;
+  border-radius: 8px !important;
+  background: var(--tt-surface) !important;
+  border: 1px solid var(--tt-border-strong) !important;
+}
+.tt-dlg-sl { color: var(--tt-text); text-align: left; }
+.tt-dlg-sl-bar {
+  display: flex; align-items: center; gap: 8px; padding: 10px 14px;
+  background: var(--tt-bg); border-bottom: 1px solid var(--tt-divider);
+}
+.tt-dlg-sl-dot { width: 8px; height: 8px; border-radius: 2px; background: var(--tt-accent); }
+.tt-dlg-sl-dot.is-danger, .tt-dlg-sl-dot.is-error, .tt-dlg-sl-dot.is-logout { background: var(--tt-danger); }
+.tt-dlg-sl-dot.is-warning { background: var(--tt-warn); }
+.tt-dlg-sl-dot.is-success { background: var(--tt-ok); }
+.tt-dlg-sl-code { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; color: var(--tt-text-2); }
+.tt-dlg-sl-body { padding: 16px 16px 14px; }
+.tt-dlg-sl-title { margin: 0 0 6px; font-size: 16px; font-weight: 700; color: var(--tt-text); }
+.tt-dlg-sl-msg { margin: 0; font-size: 13.5px; line-height: 1.48; color: var(--tt-text-2); white-space: pre-line; }
+.tt-dlg-sl-foot {
+  display: flex; justify-content: flex-end; gap: 8px; padding: 10px 14px 14px;
+  border-top: 1px solid var(--tt-divider); background: var(--tt-bg);
+}
+.tt-dlg-sl-btn {
+  padding: 8px 14px; border-radius: 6px; font-size: 12.5px; font-weight: 700;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+.tt-dlg-sl-btn.is-cancel { background: var(--tt-surface); border: 1px solid var(--tt-border-strong); color: var(--tt-text-2); }
+.tt-dlg-sl-btn.is-confirm { background: var(--tt-accent); border: 1px solid var(--tt-accent); color: var(--tt-accent-fg); }
+.tt-dlg-sl-btn.is-confirm.is-danger { background: var(--tt-danger); border-color: var(--tt-danger); color: #fff; }
+.tt-dlg-sl-btn.is-confirm.is-success { background: var(--tt-ok); border-color: var(--tt-ok); color: #fff; }
+.tt-dlg-sl-btn.is-confirm.is-warning { background: var(--tt-warn); border-color: var(--tt-warn); color: #fff; }
+
+/* --- 4. 4 Structurally Distinct EditEntryModal & PayPeriodModal (.tt-eem) --- */
+html[data-redesign="on"] .tt-eem {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Daybreak iOS Top Nav Bar (flexible grid so top-right action NEVER clips) */
+.tt-eem-db-nav {
+  display: grid;
+  grid-template-columns: minmax(60px, auto) minmax(0, 1fr) minmax(60px, auto);
+  gap: 8px;
+  align-items: center;
+  padding: 6px 14px 12px;
+  background: var(--tt-surface);
+  border-bottom: 1px solid var(--tt-divider);
+  flex-shrink: 0;
+}
+.tt-eem-db-nav-btn {
+  background: none; border: none; padding: 4px 2px; font-size: 15.5px; cursor: pointer;
+  color: var(--tt-accent); white-space: nowrap;
+}
+.tt-eem-db-nav-btn.is-cancel { justify-self: start; font-weight: 400; }
+.tt-eem-db-nav-btn.is-save { justify-self: end; font-weight: 700; }
+.tt-eem-db-nav-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.tt-eem-db-nav-center { min-width: 0; text-align: center; }
+.tt-eem-db-title { margin: 0; font-size: 16px; font-weight: 700; color: var(--tt-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tt-eem-db-sub { font-size: 11.5px; color: var(--tt-text-3); margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Atelier Editorial Header */
+.tt-eem-at-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding: 18px 20px 14px; border-bottom: 1px solid var(--tt-divider); flex-shrink: 0;
+}
+.tt-eem-at-eyebrow { font-size: 10.5px; font-weight: 700; letter-spacing: 0.12em; color: var(--tt-text-3); margin-bottom: 4px; }
+.tt-eem-at-title { margin: 0; font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif; font-size: 22px; font-weight: 500; color: var(--tt-text); }
+
+/* Sage Organic Header */
+.tt-eem-sg-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding: 16px 20px 12px; flex-shrink: 0;
+}
+.tt-eem-sg-pill {
+  display: inline-block; padding: 3px 10px; border-radius: 9999px;
+  background: var(--tt-accent-soft); color: var(--tt-accent); font-size: 11px; font-weight: 700; margin-bottom: 6px;
+}
+.tt-eem-sg-title { margin: 0; font-size: 19px; font-weight: 700; color: var(--tt-text); }
+
+/* Slate Technical Header */
+.tt-eem-sl-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 16px; background: var(--tt-bg); border-bottom: 1px solid var(--tt-divider); flex-shrink: 0;
+}
+.tt-eem-sl-head-left { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tt-eem-sl-tag { font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; color: var(--tt-accent); }
+.tt-eem-sl-title { margin: 0; font-size: 16px; font-weight: 700; color: var(--tt-text); }
+
+.tt-eem-close-icon {
+  width: 32px; height: 32px; border-radius: 9999px; border: 1px solid var(--tt-border);
+  background: var(--tt-surface-2); color: var(--tt-text-2);
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+}
+.tt-eem--atelier .tt-eem-close-icon { border-radius: 3px; background: transparent; }
+.tt-eem--slate .tt-eem-close-icon { border-radius: 6px; width: 28px; height: 28px; }
+
+/* Shared Body + Per-Style Section Treatment */
+.tt-eem-body {
+  padding: 16px 16px 22px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.tt-eem-section { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.tt-eem-section-label { font-size: 12px; font-weight: 600; color: var(--tt-text-3); padding: 0 4px; }
+.tt-eem--daybreak .tt-eem-section-label { text-transform: uppercase; letter-spacing: 0.04em; font-size: 11.5px; }
+.tt-eem--atelier .tt-eem-section-label { text-transform: uppercase; letter-spacing: 0.09em; font-size: 10.5px; padding: 0; }
+.tt-eem--slate .tt-eem-section-label { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; text-transform: uppercase; letter-spacing: 0.06em; font-size: 11px; padding: 0; }
+
+.tt-eem-group { min-width: 0; }
+.tt-eem--daybreak .tt-eem-group {
+  background: var(--tt-surface);
+  border-radius: 14px;
+  padding: 12px;
+  border: 1px solid var(--tt-border);
+}
+.tt-eem--atelier .tt-eem-group {
+  padding: 4px 0 10px;
+  border-bottom: 1px solid var(--tt-divider);
+}
+.tt-eem--sage .tt-eem-group {
+  background: var(--tt-surface-2);
+  border-radius: 18px;
+  padding: 12px;
+}
+.tt-eem--slate .tt-eem-group {
+  background: var(--tt-bg);
+  border: 1px solid var(--tt-border);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.tt-eem-intervals { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.tt-eem-break-chip {
+  align-self: center;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 11px; border-radius: 9999px;
+  background: var(--tt-accent-soft); color: var(--tt-accent);
+  font-size: 11.5px; font-weight: 600;
+}
+.tt-eem--atelier .tt-eem-break-chip { border-radius: 2px; background: transparent; border: 1px solid var(--tt-border-strong); color: var(--tt-text-2); }
+.tt-eem--slate .tt-eem-break-chip { border-radius: 4px; }
+
+.tt-eem-session { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.tt-eem-session-head { display: flex; align-items: center; justify-content: space-between; }
+.tt-eem-session-title { font-size: 11.5px; font-weight: 700; color: var(--tt-text-3); text-transform: uppercase; letter-spacing: 0.05em; }
+.tt-eem-remove-btn {
+  width: 24px; height: 24px; border-radius: 9999px; border: none;
+  background: var(--tt-danger-soft); color: var(--tt-danger);
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font-size: 11px;
+}
+
+.tt-eem-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; min-width: 0; }
+.tt-eem-col { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.tt-eem-sublabel { font-size: 11.5px; font-weight: 600; color: var(--tt-text-2); }
+
+.tt-eem-input,
+.tt-eem-textarea {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  color: var(--tt-text);
+  font-size: 15px;
+  outline: none;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.tt-eem-input { padding: 10px 11px; text-align: center; font-weight: 600; }
+.tt-eem-input.tt-date-input { text-align: left; }
+.tt-eem-textarea { padding: 10px 12px; resize: none; line-height: 1.45; }
+
+.tt-eem--daybreak .tt-eem-input,
+.tt-eem--daybreak .tt-eem-textarea {
+  background: var(--tt-surface-2); border: 1px solid var(--tt-border); border-radius: 11px;
+}
+.tt-eem--atelier .tt-eem-input,
+.tt-eem--atelier .tt-eem-textarea {
+  background: transparent; border: 0; border-bottom: 1.5px solid var(--tt-border-strong); border-radius: 0; padding-left: 2px; padding-right: 2px;
+}
+.tt-eem--sage .tt-eem-input,
+.tt-eem--sage .tt-eem-textarea {
+  background: var(--tt-surface); border: 1.5px solid transparent; border-radius: 14px;
+}
+.tt-eem--slate .tt-eem-input,
+.tt-eem--slate .tt-eem-textarea {
+  background: var(--tt-surface); border: 1px solid var(--tt-border-strong); border-radius: 6px;
+}
+.tt-eem-input:focus,
+.tt-eem-textarea:focus {
+  border-color: var(--tt-accent);
+  border-bottom-color: var(--tt-accent);
+}
+
+.tt-eem-add-break {
+  width: 100%; padding: 10px 12px; margin-top: 2px;
+  background: var(--tt-accent-soft); color: var(--tt-accent);
+  border: 1px dashed color-mix(in srgb, var(--tt-accent) 40%, transparent);
+  border-radius: 11px; font-size: 13px; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
+}
+.tt-eem--atelier .tt-eem-add-break { border-radius: 3px; background: transparent; border-style: solid; border-color: var(--tt-border-strong); color: var(--tt-text); }
+.tt-eem--sage .tt-eem-add-break { border-radius: 9999px; border-style: solid; border-color: transparent; }
+.tt-eem--slate .tt-eem-add-break { border-radius: 6px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px; }
+
+/* Footer */
+.tt-eem-foot {
+  display: flex; gap: 10px; padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--tt-divider); background: var(--tt-surface); flex-shrink: 0;
+}
+.tt-eem--slate .tt-eem-foot { justify-content: flex-end; background: var(--tt-bg); }
+.tt-eem-btn {
+  flex: 1; padding: 12px 16px; font-size: 14px; font-weight: 700; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid transparent;
+}
+.tt-eem-btn.is-cancel { background: var(--tt-surface-2); color: var(--tt-text-2); border-color: var(--tt-border); }
+.tt-eem-btn.is-save { background: var(--tt-accent); color: var(--tt-accent-fg); }
+.tt-eem-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.tt-eem--atelier .tt-eem-btn { border-radius: 3px; text-transform: uppercase; letter-spacing: 0.08em; font-size: 12px; }
+.tt-eem--atelier .tt-eem-btn.is-cancel { background: transparent; border-color: var(--tt-border-strong); }
+.tt-eem--sage .tt-eem-btn { border-radius: 9999px; }
+.tt-eem--slate .tt-eem-btn {
+  flex: 0 0 auto; padding: 9px 18px; border-radius: 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12.5px;
+}
+
+/* --- 5. 4 Structurally Distinct Toasts & Network / Update Banners --- */
+
+/* Daybreak: Dynamic Island pill toast */
+html[data-redesign="on"][data-style="daybreak"] .session-toast .toast-content,
+html[data-redesign="on"][data-style="daybreak"] .app-toast {
+  border-radius: 9999px !important;
+  background: #111318 !important;
+  color: #F8FAFC !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32) !important;
+}
+
+/* Atelier: Editorial print toast (sharp 3px corners, left accent rule) */
+html[data-redesign="on"][data-style="atelier"] .session-toast .toast-content,
+html[data-redesign="on"][data-style="atelier"] .app-toast,
+html[data-redesign="on"][data-style="atelier"] .app-update-prompt {
+  border-radius: 3px !important;
+  border: 1px solid var(--tt-border-strong) !important;
+  border-left: 3px solid var(--tt-accent) !important;
+  background: var(--tt-surface) !important;
+  color: var(--tt-text) !important;
+}
+
+/* Sage: Soft organic floating pill toast */
+html[data-redesign="on"][data-style="sage"] .session-toast .toast-content,
+html[data-redesign="on"][data-style="sage"] .app-toast,
+html[data-redesign="on"][data-style="sage"] .app-update-prompt {
+  border-radius: 22px !important;
+  border: 1px solid var(--tt-border) !important;
+  background: var(--tt-surface) !important;
+  color: var(--tt-text) !important;
+  box-shadow: var(--tt-shadow-lg) !important;
+}
+
+/* Slate: Technical terminal toast */
+html[data-redesign="on"][data-style="slate"] .session-toast .toast-content,
+html[data-redesign="on"][data-style="slate"] .app-toast,
+html[data-redesign="on"][data-style="slate"] .app-update-prompt {
+  border-radius: 6px !important;
+  border: 1px solid var(--tt-border-strong) !important;
+  background: var(--tt-surface) !important;
+  color: var(--tt-text) !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+  font-size: 12.5px !important;
+}
+
+/* Network banners per style */
+html[data-redesign="on"][data-style="daybreak"] .tt-net-banner { border-radius: 18px !important; }
+html[data-redesign="on"][data-style="atelier"] .tt-net-banner { border-radius: 3px !important; border-left: 3px solid var(--tt-accent) !important; }
+html[data-redesign="on"][data-style="sage"] .tt-net-banner { border-radius: 9999px !important; }
+html[data-redesign="on"][data-style="slate"] .tt-net-banner { border-radius: 6px !important; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important; }

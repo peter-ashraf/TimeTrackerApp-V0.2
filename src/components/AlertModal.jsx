@@ -1,5 +1,6 @@
 import React from 'react';
-import ModalShell, { useSheetClose } from './ModalShell';
+import ModalShell from './ModalShell';
+import RedesignDialog from './redesign/RedesignDialog';
 import { useUserPreferences } from '../context/UserPreferencesContext';
 
 const CLASSIC_CONFIG = {
@@ -9,30 +10,6 @@ const CLASSIC_CONFIG = {
   error:   { icon: 'fa-circle-xmark', color: '#ef4444', bg: 'rgba(239,68,68,0.08)', border: 'rgba(239,68,68,0.2)' },
   info:    { icon: 'fa-circle-info', color: 'var(--accent-cyan)', bg: 'rgba(0,240,255,0.06)', border: 'rgba(0,240,255,0.15)' },
 };
-
-const REDESIGN_ICONS = {
-  success: 'fa-circle-check',
-  warning: 'fa-triangle-exclamation',
-  danger: 'fa-circle-xmark',
-  error: 'fa-circle-xmark',
-  info: 'fa-circle-info',
-};
-
-function AlertActionButton({ type, buttonText }) {
-  const closeSheet = useSheetClose();
-  const variant = type === 'danger' || type === 'error'
-    ? 'is-danger'
-    : type === 'success'
-      ? 'is-success'
-      : type === 'warning'
-        ? 'is-warning'
-        : 'is-primary';
-  return (
-    <button type="button" className={`tt-feedback-btn ${variant}`} onClick={closeSheet}>
-      {buttonText}
-    </button>
-  );
-}
 
 function AlertModal({
   isOpen,
@@ -46,7 +23,6 @@ function AlertModal({
   if (!isOpen) return null;
 
   if (appStyle && appStyle !== 'classic') {
-    const icon = REDESIGN_ICONS[type] || REDESIGN_ICONS.info;
     const defaultTitles = {
       success: 'Success',
       warning: 'Heads Up',
@@ -59,28 +35,15 @@ function AlertModal({
       ? (defaultTitles[type] || 'Notice')
       : stripped;
     return (
-      <ModalShell
-        compact
+      <RedesignDialog
         title={cleanTitle}
-        onClose={onClose}
-        closeOnOverlay={false}
-        showCloseButton={false}
-        overlayClassName="tt-feedback-overlay"
-        maxWidth="400px"
-      >
-        <div className="tt-feedback-dialog">
-          <div className={`tt-feedback-badge is-${type}`} aria-hidden="true">
-            <i className={`fa-solid ${icon}`} />
-          </div>
-          <div>
-            <h2 className="tt-feedback-title">{cleanTitle}</h2>
-            <p className="tt-feedback-msg">{message}</p>
-          </div>
-          <div className="tt-feedback-actions">
-            <AlertActionButton type={type} buttonText={buttonText} />
-          </div>
-        </div>
-      </ModalShell>
+        message={message}
+        type={type}
+        confirmText={buttonText}
+        showCancel={false}
+        onConfirm={onClose}
+        onCancel={onClose}
+      />
     );
   }
 

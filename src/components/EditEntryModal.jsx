@@ -259,18 +259,264 @@ function EditEntryModal({ entry, onClose }) {
     }
   };
 
+  if (isRedesigned) {
+    const showIntervals =
+      editedEntry.type === 'Regular' ||
+      editedEntry.type === 'To Be Added' ||
+      (Number(editedEntry.duration) === 0.5 &&
+        (editedEntry.type === 'Vacation' || editedEntry.type === 'Sick Leave'));
+
+    const typeOptions = [
+      { label: 'Regular', value: 'Regular' },
+      { label: 'Vacation', value: 'Vacation' },
+      { label: 'Sick Leave', value: 'Sick Leave' },
+      { label: 'Holiday', value: 'Holiday' },
+      { label: 'Leave', value: 'Leave' },
+      { label: 'To Be Added', value: 'To Be Added' },
+    ];
+
+    const durationOptions = [
+      { label: 'Half Day', value: 0.5 },
+      { label: 'Full Day', value: 1 },
+    ];
+
+    const renderIntervalsBlock = () => (
+      <div className="tt-eem-intervals">
+        {editedEntry.intervals.map((interval, index) => {
+          const isFirst = index === 0;
+          const hasSubsequent = index < editedEntry.intervals.length - 1;
+          const firstLabel = isFirst ? 'Check In' : 'Resume';
+          const secondLabel = hasSubsequent ? 'Break Start' : 'Check Out';
+          const sessionTitle = editedEntry.intervals.length > 1 ? `Session ${index + 1}` : null;
+          const prevInterval = index > 0 ? editedEntry.intervals[index - 1] : null;
+          const showBreakIndicator = prevInterval && (prevInterval.out || interval.in);
+
+          return (
+            <React.Fragment key={index}>
+              {showBreakIndicator && (
+                <div className="tt-eem-break-chip tt-mono">
+                  <i className="fa-solid fa-mug-hot" aria-hidden="true" />
+                  <span>Break {prevInterval.out || '…'} → {interval.in || '…'}</span>
+                </div>
+              )}
+              <div className="tt-eem-session">
+                {(sessionTitle || editedEntry.intervals.length > 1) && (
+                  <div className="tt-eem-session-head">
+                    <span className="tt-eem-session-title">{sessionTitle || 'Working Hours'}</span>
+                    {editedEntry.intervals.length > 1 && (
+                      <button
+                        type="button"
+                        className="tt-eem-remove-btn"
+                        onClick={() => removeInterval(index)}
+                        title="Remove interval"
+                        aria-label="Remove interval"
+                      >
+                        <i className="fa-solid fa-xmark" aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                )}
+                <div className="tt-eem-pair">
+                  <div className="tt-eem-col">
+                    <label className="tt-eem-sublabel">{firstLabel}</label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9:]*"
+                      autoComplete="off"
+                      placeholder="HH:MM:SS"
+                      className="tt-eem-input tt-mono"
+                      value={interval.in || ''}
+                      onChange={(e) => handleTimePickerChange(index, 'in', formatTimeTyping(e.target.value))}
+                      onKeyDown={(e) => handleTimeKeyDown(e, interval.in || '', (next) => handleTimePickerChange(index, 'in', next))}
+                      onBlur={(e) => {
+                        const res = normalizeTimeOnBlur(e.target.value, { includeSeconds: true });
+                        if (res) handleTimePickerChange(index, 'in', res);
+                      }}
+                    />
+                  </div>
+                  <div className="tt-eem-col">
+                    <label className="tt-eem-sublabel">{secondLabel}</label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9:]*"
+                      autoComplete="off"
+                      placeholder="HH:MM:SS"
+                      className="tt-eem-input tt-mono"
+                      value={interval.out || ''}
+                      onChange={(e) => handleTimePickerChange(index, 'out', formatTimeTyping(e.target.value))}
+                      onKeyDown={(e) => handleTimeKeyDown(e, interval.out || '', (next) => handleTimePickerChange(index, 'out', next))}
+                      onBlur={(e) => {
+                        const res = normalizeTimeOnBlur(e.target.value, { includeSeconds: true });
+                        if (res) handleTimePickerChange(index, 'out', res);
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+            </React.Fragment>
+          );
+        })}
+        <button type="button" className="tt-eem-add-break" onClick={addInterval}>
+          <i className="fa-solid fa-plus" aria-hidden="true" />
+          <span>Add Break Interval</span>
+        </button>
+      </div>
+    );
+
+    return (
+      <>
+        <ModalShell
+          onClose={onClose}
+          closeOnOverlay={false}
+          title="Edit Entry"
+          contentClassName={`edit-entry-modal tt-eem tt-eem--${appStyle}`}
+          showCloseButton={false}
+        >
+          {/* Header varies structurally per style */}
+          {appStyle === 'daybreak' ? (
+            <div className="tt-eem-db-nav">
+              <button type="button" className="tt-eem-db-nav-btn is-cancel" onClick={onClose}>
+                Cancel
+              </button>
+              <div className="tt-eem-db-nav-center">
+                <h2 className="tt-eem-db-title">Edit Entry</h2>
+                <div className="tt-eem-db-sub tt-mono">{entry.date}</div>
+              </div>
+              <button
+                type="button"
+                className="tt-eem-db-nav-btn is-save"
+                onClick={handleSave}
+                disabled={isSaving}
+              >
+                {isSaving ? 'Saving…' : 'Save'}
+              </button>
+            </div>
+          ) : appStyle === 'atelier' ? (
+            <div className="tt-eem-at-head">
+              <div>
+                <div className="tt-eem-at-eyebrow tt-mono">SHIFT RECORD · {entry.date}</div>
+                <h2 className="tt-eem-at-title">Edit Entry</h2>
+              </div>
+              <button type="button" className="tt-eem-close-icon" onClick={onClose} aria-label="Close">
+                <i className="fa-solid fa-xmark" aria-hidden="true" />
+              </button>
+            </div>
+          ) : appStyle === 'sage' ? (
+            <div className="tt-eem-sg-head">
+              <div>
+                <span className="tt-eem-sg-pill tt-mono">{entry.date}</span>
+                <h2 className="tt-eem-sg-title">Edit Entry</h2>
+              </div>
+              <button type="button" className="tt-eem-close-icon" onClick={onClose} aria-label="Close">
+                <i className="fa-solid fa-xmark" aria-hidden="true" />
+              </button>
+            </div>
+          ) : (
+            <div className="tt-eem-sl-head">
+              <div className="tt-eem-sl-head-left">
+                <span className="tt-eem-sl-tag tt-mono">EDIT // {entry.date}</span>
+                <h2 className="tt-eem-sl-title">Edit Entry</h2>
+              </div>
+              <button type="button" className="tt-eem-close-icon" onClick={onClose} aria-label="Close">
+                <i className="fa-solid fa-xmark" aria-hidden="true" />
+              </button>
+            </div>
+          )}
+
+          {/* Body */}
+          <div className="tt-eem-body">
+            <div className="tt-eem-section">
+              <div className="tt-eem-section-label">Entry Type</div>
+              <div className="tt-eem-group">
+                <CustomSelect
+                  id="entry-type-select"
+                  name="type"
+                  value={editedEntry.type || 'Regular'}
+                  onChange={(e) => setEditedEntry({ ...editedEntry, type: e.target.value })}
+                  options={typeOptions}
+                  className="tt-eem-select"
+                />
+              </div>
+            </div>
+
+            {showIntervals && (
+              <div className="tt-eem-section">
+                <div className="tt-eem-section-label">Time Intervals</div>
+                <div className="tt-eem-group">{renderIntervalsBlock()}</div>
+              </div>
+            )}
+
+            {editedEntry.type !== 'Regular' && (
+              <div className="tt-eem-section">
+                <div className="tt-eem-section-label">Duration</div>
+                <div className="tt-eem-group">
+                  <CustomSelect
+                    id="entry-duration-select"
+                    name="duration"
+                    value={Number(editedEntry.duration) || 1}
+                    onChange={(e) => setEditedEntry({ ...editedEntry, duration: parseFloat(e.target.value) })}
+                    options={durationOptions}
+                    className="tt-eem-select"
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="tt-eem-section">
+              <div className="tt-eem-section-label">Notes</div>
+              <div className="tt-eem-group">
+                <textarea
+                  className="tt-eem-textarea"
+                  placeholder="Add notes..."
+                  rows="3"
+                  value={editedEntry.notes || ''}
+                  onChange={(e) => setEditedEntry({ ...editedEntry, notes: e.target.value })}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Footer (Atelier, Sage, Slate; Daybreak uses iOS top nav bar) */}
+          {appStyle !== 'daybreak' && (
+            <div className="tt-eem-foot">
+              <button type="button" className="tt-eem-btn is-cancel" onClick={onClose}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="tt-eem-btn is-save"
+                onClick={handleSave}
+                disabled={isSaving}
+              >
+                {isSaving ? 'Saving…' : appStyle === 'slate' ? 'SAVE' : 'Save Changes'}
+              </button>
+            </div>
+          )}
+        </ModalShell>
+        <AlertModal
+          isOpen={alertModal.isOpen}
+          title={alertModal.title}
+          message={alertModal.message}
+          type={alertModal.type}
+          onClose={closeAlertModal}
+        />
+      </>
+    );
+  }
+
   return (
     <>
     <ModalShell
       onClose={onClose}
       closeOnOverlay={false}
-      title={isRedesigned ? `Edit Entry` : undefined}
+      title={undefined}
       contentClassName="edit-entry-modal"
       showCloseButton={false}
     >
       <div className="modal-header">
-        <h2>{isRedesigned ? 'Edit Entry' : `Edit Entry: ${entry.date}`}</h2>
-        {isRedesigned && <div className="tt-modal-subtitle tt-mono">{entry.date}</div>}
+        <h2>{`Edit Entry: ${entry.date}`}</h2>
       </div>
       <div className="modal-body bento-modal-grid">
         

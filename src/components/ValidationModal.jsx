@@ -1,55 +1,25 @@
 import React from 'react';
-import ModalShell, { useSheetClose } from './ModalShell';
+import ModalShell from './ModalShell';
+import RedesignDialog from './redesign/RedesignDialog';
 import { useUserPreferences } from '../context/UserPreferencesContext';
 import '../styles/validation-modal.css';
-
-const REDESIGN_ICONS = {
-  error: 'fa-circle-xmark',
-  warning: 'fa-triangle-exclamation',
-  success: 'fa-circle-check',
-  info: 'fa-circle-info',
-};
-
-function ValidationOkBtn({ type }) {
-  const closeSheet = useSheetClose();
-  const variant = type === 'error' ? 'is-danger' : type === 'success' ? 'is-success' : type === 'warning' ? 'is-warning' : 'is-primary';
-  return (
-    <button type="button" className={`tt-feedback-btn ${variant}`} onClick={closeSheet}>
-      OK
-    </button>
-  );
-}
 
 const ValidationModal = ({ isOpen, onClose, title, message, type = 'warning' }) => {
   const { appStyle } = useUserPreferences();
   if (!isOpen) return null;
 
   if (appStyle && appStyle !== 'classic') {
-    const icon = REDESIGN_ICONS[type] || REDESIGN_ICONS.info;
     const cleanTitle = String(title || '').replace(/^[\p{Emoji_Presentation}\p{Extended_Pictographic}\uFE0F\u2713\u2714\u2139\s]+/u, '').trim() || title;
     return (
-      <ModalShell
-        compact
+      <RedesignDialog
         title={cleanTitle}
-        onClose={onClose}
-        closeOnOverlay={false}
-        showCloseButton={false}
-        overlayClassName="tt-feedback-overlay"
-        maxWidth="400px"
-      >
-        <div className="tt-feedback-dialog">
-          <div className={`tt-feedback-badge is-${type}`} aria-hidden="true">
-            <i className={`fa-solid ${icon}`} />
-          </div>
-          <div>
-            <h3 className="tt-feedback-title">{cleanTitle}</h3>
-            <p className="tt-feedback-msg">{message}</p>
-          </div>
-          <div className="tt-feedback-actions">
-            <ValidationOkBtn type={type} />
-          </div>
-        </div>
-      </ModalShell>
+        message={message}
+        type={type}
+        confirmText="OK"
+        showCancel={false}
+        onConfirm={onClose}
+        onCancel={onClose}
+      />
     );
   }
 

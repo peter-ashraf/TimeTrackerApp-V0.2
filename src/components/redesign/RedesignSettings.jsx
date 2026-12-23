@@ -1225,47 +1225,127 @@ function RedesignSettings() {
           ? renderAccordions()
           : renderDaybreak()}
 
-      {/* Add / Edit Pay Period Modal — FIXED non-overlapping stacked inputs on mobile */}
+      {/* Add / Edit Pay Period Modal — 4-style chrome + non-overflowing iOS date inputs */}
       {showAddPeriod && (
-        <ModalShell compact showCloseButton={false} title={editingPeriodId ? "Edit Pay Period" : "Add Pay Period"} onClose={() => { setShowAddPeriod(false); setEditingPeriodId(null); }}>
-          <div className="modal-header">
-            <h2 style={{ margin: 0, fontSize: 16 }}>{editingPeriodId ? "Edit Pay Period" : "Add Pay Period"}</h2>
-          </div>
-          <form onSubmit={handleAddPeriod} style={{ padding: "18px 18px 24px", display: "flex", flexDirection: "column", gap: 14 }}>
-            <div className="date-pair-grid">
-              <div className="tt-form-row">
-                <label htmlFor="rd-period-start" className="tt-form-label">Start Date</label>
-                <input
-                  id="rd-period-start"
-                  type="date"
-                  className="tt-field tt-mono"
-                  value={newPeriodStart}
-                  onChange={(e) => setNewPeriodStart(e.target.value)}
-                  required
-                />
+        <ModalShell
+          compact
+          showCloseButton={false}
+          title={editingPeriodId ? "Edit Pay Period" : "Add Pay Period"}
+          contentClassName={`tt-period-modal tt-eem tt-eem--${appStyle}`}
+          onClose={() => { setShowAddPeriod(false); setEditingPeriodId(null); }}
+        >
+          {appStyle === "daybreak" ? (
+            <div className="tt-eem-db-nav">
+              <button
+                type="button"
+                className="tt-eem-db-nav-btn is-cancel"
+                onClick={() => { setShowAddPeriod(false); setEditingPeriodId(null); }}
+              >
+                Cancel
+              </button>
+              <div className="tt-eem-db-nav-center">
+                <h2 className="tt-eem-db-title">{editingPeriodId ? "Edit Pay Period" : "Add Pay Period"}</h2>
               </div>
-              <div className="tt-form-row">
-                <label htmlFor="rd-period-end" className="tt-form-label">End Date</label>
-                <input
-                  id="rd-period-end"
-                  type="date"
-                  className="tt-field tt-mono"
-                  value={newPeriodEnd}
-                  onChange={(e) => setNewPeriodEnd(e.target.value)}
-                  required
-                />
+              <button
+                type="submit"
+                form="rd-period-form"
+                className="tt-eem-db-nav-btn is-save"
+              >
+                {editingPeriodId ? "Save" : "Add"}
+              </button>
+            </div>
+          ) : appStyle === "atelier" ? (
+            <div className="tt-eem-at-head">
+              <div>
+                <div className="tt-eem-at-eyebrow tt-mono">PAY CYCLE</div>
+                <h2 className="tt-eem-at-title">{editingPeriodId ? "Edit Pay Period" : "Add Pay Period"}</h2>
+              </div>
+              <button
+                type="button"
+                className="tt-eem-close-icon"
+                onClick={() => { setShowAddPeriod(false); setEditingPeriodId(null); }}
+                aria-label="Close"
+              >
+                <i className="fa-solid fa-xmark" aria-hidden="true" />
+              </button>
+            </div>
+          ) : appStyle === "sage" ? (
+            <div className="tt-eem-sg-head">
+              <div>
+                <span className="tt-eem-sg-pill">Pay Cycle</span>
+                <h2 className="tt-eem-sg-title">{editingPeriodId ? "Edit Pay Period" : "Add Pay Period"}</h2>
+              </div>
+              <button
+                type="button"
+                className="tt-eem-close-icon"
+                onClick={() => { setShowAddPeriod(false); setEditingPeriodId(null); }}
+                aria-label="Close"
+              >
+                <i className="fa-solid fa-xmark" aria-hidden="true" />
+              </button>
+            </div>
+          ) : (
+            <div className="tt-eem-sl-head">
+              <div className="tt-eem-sl-head-left">
+                <span className="tt-eem-sl-tag tt-mono">{editingPeriodId ? "PERIOD // EDIT" : "PERIOD // NEW"}</span>
+                <h2 className="tt-eem-sl-title">{editingPeriodId ? "Edit Pay Period" : "Add Pay Period"}</h2>
+              </div>
+              <button
+                type="button"
+                className="tt-eem-close-icon"
+                onClick={() => { setShowAddPeriod(false); setEditingPeriodId(null); }}
+                aria-label="Close"
+              >
+                <i className="fa-solid fa-xmark" aria-hidden="true" />
+              </button>
+            </div>
+          )}
+
+          <form id="rd-period-form" onSubmit={handleAddPeriod} className="tt-eem-body tt-period-form">
+            <div className="tt-eem-section">
+              <div className="tt-eem-section-label">Date Range</div>
+              <div className="tt-eem-group tt-period-date-stack">
+                <div className="tt-form-row">
+                  <label htmlFor="rd-period-start" className="tt-eem-sublabel">Start Date</label>
+                  <input
+                    id="rd-period-start"
+                    type="date"
+                    className="tt-eem-input tt-date-input tt-mono"
+                    value={newPeriodStart}
+                    onChange={(e) => setNewPeriodStart(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="tt-form-row">
+                  <label htmlFor="rd-period-end" className="tt-eem-sublabel">End Date</label>
+                  <input
+                    id="rd-period-end"
+                    type="date"
+                    className="tt-eem-input tt-date-input tt-mono"
+                    value={newPeriodEnd}
+                    onChange={(e) => setNewPeriodEnd(e.target.value)}
+                    required
+                  />
+                </div>
               </div>
             </div>
             <div className="tt-form-hint">Periods must be 1–35 days long and cannot overlap existing periods.</div>
-            <div style={{ display: "flex", gap: 8 }}>
-              <button type="button" className="tt-btn tt-btn--secondary" style={{ flex: 1 }} onClick={() => { setShowAddPeriod(false); setEditingPeriodId(null); }}>
+          </form>
+
+          {appStyle !== "daybreak" && (
+            <div className="tt-eem-foot">
+              <button
+                type="button"
+                className="tt-eem-btn is-cancel"
+                onClick={() => { setShowAddPeriod(false); setEditingPeriodId(null); }}
+              >
                 Cancel
               </button>
-              <button type="submit" className="tt-btn tt-btn--primary" style={{ flex: 2 }}>
-                {editingPeriodId ? "Update Period" : "Add Period"}
+              <button type="submit" form="rd-period-form" className="tt-eem-btn is-save">
+                {editingPeriodId ? (appStyle === "slate" ? "UPDATE" : "Update Period") : (appStyle === "slate" ? "CREATE" : "Add Period")}
               </button>
             </div>
-          </form>
+          )}
         </ModalShell>
       )}
 
