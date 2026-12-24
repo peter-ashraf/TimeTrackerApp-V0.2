@@ -65,6 +65,7 @@ function App() {
 
   const prevViewRef = useRef("dashboard");
   const containerRef = useRef(null);
+  const [manualRefreshedAt, setManualRefreshedAt] = useState(null);
 
   // Initialize service worker for notifications
   useEffect(() => {
@@ -254,7 +255,9 @@ function App() {
         showAlert?.(result?.message || "Sync from cloud failed.", "error");
         return result;
       }
-      setLastRefreshed(new Date().toISOString());
+      const refreshedIso = new Date().toISOString();
+      setLastRefreshed(refreshedIso);
+      setManualRefreshedAt(refreshedIso);
       showAlert?.(result.message || "Synced from cloud.", "success");
       return result;
     } catch (err) {
@@ -420,7 +423,7 @@ function App() {
                   />
                 )}
 
-                <RefreshIndicator lastRefreshed={lastRefreshed} />
+                <RefreshIndicator lastRefreshed={manualRefreshedAt} />
                 <AppUpdatePrompt />
               </div>
             )
