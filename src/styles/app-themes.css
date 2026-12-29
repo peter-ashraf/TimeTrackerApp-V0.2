@@ -494,18 +494,20 @@ html.tt-shell-locked[data-redesign="on"] .tt-app-shell {
 }
 
 .tt-app-stage {
+  --tt-dock-clearance: calc(64px + env(safe-area-inset-bottom, 0px));
   flex: 1;
   min-height: 0;
   overflow: hidden;
   overscroll-behavior: none;
   display: flex;
   flex-direction: column;
-  padding: 12px 16px 6px;
+  padding: 12px 16px 0;
 }
 
 @media (min-width: 769px) {
   .tt-app-stage {
-    padding: 18px 24px 10px;
+    --tt-dock-clearance: 76px;
+    padding: 18px 24px 0;
   }
 }
 
@@ -517,7 +519,8 @@ html.tt-shell-locked[data-redesign="on"] .tt-app-shell {
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow-x: visible;
+  overflow-y: hidden;
   overscroll-behavior: none;
 }
 
@@ -526,7 +529,8 @@ html.tt-shell-locked[data-redesign="on"] .tt-app-shell {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow-x: visible;
+  overflow-y: hidden;
   overscroll-behavior: none;
 }
 
@@ -538,26 +542,47 @@ html.tt-shell-locked[data-redesign="on"] .tt-app-shell {
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
   touch-action: pan-y;
+  /* Horizontal shadow/focus-ring breathing room without allowing horizontal scroll */
+  margin-left: -10px;
+  margin-right: -10px;
+  padding-left: 10px;
+  padding-right: 10px;
+  padding-top: 2px;
+  padding-bottom: calc(var(--tt-dock-clearance, 72px) + 12px);
 }
 
-/* Directional screen-switch transitions (240ms smooth ease-out) */
+/* Soft feathered top/bottom scroll fades (crisp at rest when scrollTop === 0) */
+.tt-scroll-area[data-fade-top="on"]:not([data-fade-bottom="on"]) {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0px, #000 20px, #000 100%);
+  mask-image: linear-gradient(to bottom, transparent 0px, #000 20px, #000 100%);
+}
+.tt-scroll-area[data-fade-bottom="on"]:not([data-fade-top="on"]) {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0px, #000 calc(100% - 34px), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0px, #000 calc(100% - 34px), transparent 100%);
+}
+.tt-scroll-area[data-fade-top="on"][data-fade-bottom="on"] {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0px, #000 20px, #000 calc(100% - 34px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0px, #000 20px, #000 calc(100% - 34px), transparent 100%);
+}
+
+/* Directional screen-switch transitions (240ms ease-out; backwards fill leaves zero lingering transform) */
 @keyframes ttSlideInRight {
   from { opacity: 0; transform: translateX(16px); }
-  to { opacity: 1; transform: translateX(0); }
+  to { opacity: 1; transform: none; }
 }
 @keyframes ttSlideInLeft {
   from { opacity: 0; transform: translateX(-16px); }
-  to { opacity: 1; transform: translateX(0); }
+  to { opacity: 1; transform: none; }
 }
 @keyframes ttFadeUp {
   from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+  to { opacity: 1; transform: none; }
 }
-.view-enter-fwd { animation: ttSlideInRight 240ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-.view-enter-back { animation: ttSlideInLeft 240ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-.sub-enter-fwd { animation: ttSlideInRight 210ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-.sub-enter-back { animation: ttSlideInLeft 210ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-.sub-enter-fade { animation: ttFadeUp 200ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.view-enter-fwd { animation: ttSlideInRight 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.view-enter-back { animation: ttSlideInLeft 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.sub-enter-fwd { animation: ttSlideInRight 210ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.sub-enter-back { animation: ttSlideInLeft 210ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.sub-enter-fade { animation: ttFadeUp 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 
 /* Prevent legacy styles.css/app-transitions.css padding collisions inside new shell */
 #app-shell-root .main-content {
@@ -625,9 +650,11 @@ html.tt-shell-locked[data-redesign="on"] .tt-app-shell {
   color: var(--tt-text-3);
   line-height: 1.28;
   margin-top: 2px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
   white-space: normal;
-  overflow: visible;
-  text-overflow: clip;
   overflow-wrap: break-word;
 }
 
@@ -651,6 +678,14 @@ html.tt-shell-locked[data-redesign="on"] .tt-app-shell {
     max-width: 440px;
     text-align: center;
     padding: 0;
+  }
+
+  .tt-header-quote {
+    display: block;
+    -webkit-line-clamp: unset;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .tt-header-right {
@@ -897,14 +932,17 @@ html[data-style="slate"] .tt-sync-pill {
    HUG-CONTENT EXPANDING MOBILE BOTTOM DOCK (Calm 420ms / 380ms / 520ms)
    ============================================================================ */
 .tt-mob-dock-wrap {
-  flex-shrink: 0;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 35;
   display: flex;
   justify-content: center;
   align-items: center;
-  padding: 6px 12px max(10px, env(safe-area-inset-bottom, 0px));
-  background: var(--tt-bg);
-  position: relative;
-  z-index: 35;
+  padding: 0 12px calc(env(safe-area-inset-bottom, 0px) + 8px);
+  background: transparent;
+  pointer-events: none;
   isolation: isolate;
   transform: translateZ(0);
 }
@@ -922,6 +960,7 @@ html[data-style="slate"] .tt-sync-pill {
   border: 1px solid var(--tt-dock-border);
   box-shadow: var(--tt-dock-shadow);
   border-radius: var(--tt-dock-radius);
+  pointer-events: auto;
   isolation: isolate;
   transition: width 380ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -3252,7 +3291,7 @@ html[data-redesign="on"][data-style="atelier"] body #bento-modal-overlay-id .mod
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
   touch-action: pan-y;
-  padding-bottom: 6px;
+  padding-bottom: 14px;
 }
 
 .tt-ts-footer {
@@ -3261,6 +3300,7 @@ html[data-redesign="on"][data-style="atelier"] body #bento-modal-overlay-id .mod
   border: 1px solid var(--tt-border);
   border-radius: var(--tt-r-card);
   padding: 10px 14px;
+  margin-bottom: var(--tt-dock-clearance, 72px);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -4917,4 +4957,37 @@ html[data-redesign="on"] .tt-refresh-toast--slate .tt-refresh-dot {
 html[data-redesign="on"] .tt-refresh-toast--slate .tt-refresh-label {
   font-size: 11.5px;
   letter-spacing: 0.05em;
+}
+
+/* --- 8. Floating Bottom Dock Clearance, Pinned Actions & Unclipped Shadows --- */
+html[data-redesign="on"] .tt-dash {
+  padding-bottom: var(--tt-dock-clearance, 72px);
+  overflow-x: visible;
+}
+
+html[data-redesign="on"] .tt-ts,
+html[data-redesign="on"] .tt-st {
+  overflow-x: visible;
+}
+
+/* Keep pinned bottom action bars (e.g. Save/Cancel or update prompts) above floating navbar */
+html[data-redesign="on"] .app-update-prompt {
+  bottom: calc(var(--tt-dock-clearance, 72px) + 8px) !important;
+}
+
+@media (min-width: 769px) {
+  html[data-redesign="on"] .tt-mob-dock-wrap {
+    padding: 0 24px 16px;
+  }
+
+  html[data-redesign="on"] .app-update-prompt {
+    bottom: 20px !important;
+  }
+}
+
+/* Keep top-level portaled toasts cleanly inset so left/right shadows never clip */
+html[data-redesign="on"] body .app-toast,
+html[data-redesign="on"] body .session-toast {
+  max-width: calc(100vw - 32px) !important;
+  box-sizing: border-box !important;
 }

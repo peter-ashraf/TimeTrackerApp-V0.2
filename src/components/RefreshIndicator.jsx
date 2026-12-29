@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useUserPreferences } from '../context/UserPreferencesContext';
 import '../styles/refresh-indicator.css';
 
@@ -40,34 +41,29 @@ const RefreshIndicator = ({ lastRefreshed }) => {
     });
   };
 
-  if (isRedesigned) {
-    const formatted = formatTime(lastRefreshed);
-    return (
-      <div
-        className={`tt-refresh-toast tt-refresh-toast--${appStyle} ${isVisible ? 'visible' : ''}`}
-        role="status"
-        aria-live="polite"
-      >
-        {appStyle === 'slate' ? (
-          <>
-            <span className="tt-refresh-dot" aria-hidden="true" />
-            <span className="tt-refresh-label tt-mono">SYNCED // {formatted}</span>
-          </>
-        ) : (
-          <>
-            <span className="tt-refresh-ico" aria-hidden="true">
-              <i className="fa-solid fa-rotate" />
-            </span>
-            <span className="tt-refresh-label">Refreshed</span>
-            <span className="tt-refresh-sep" aria-hidden="true">·</span>
-            <span className="tt-refresh-time tt-mono">{formatted}</span>
-          </>
-        )}
-      </div>
-    );
-  }
-
-  return (
+  const node = isRedesigned ? (
+    <div
+      className={`tt-refresh-toast tt-refresh-toast--${appStyle} ${isVisible ? 'visible' : ''}`}
+      role="status"
+      aria-live="polite"
+    >
+      {appStyle === 'slate' ? (
+        <>
+          <span className="tt-refresh-dot" aria-hidden="true" />
+          <span className="tt-refresh-label tt-mono">SYNCED // {formatTime(lastRefreshed)}</span>
+        </>
+      ) : (
+        <>
+          <span className="tt-refresh-ico" aria-hidden="true">
+            <i className="fa-solid fa-rotate" />
+          </span>
+          <span className="tt-refresh-label">Refreshed</span>
+          <span className="tt-refresh-sep" aria-hidden="true">·</span>
+          <span className="tt-refresh-time tt-mono">{formatTime(lastRefreshed)}</span>
+        </>
+      )}
+    </div>
+  ) : (
     <div className={`refresh-indicator ${isVisible ? 'visible' : ''}`}>
       <div className="refresh-indicator-content">
         <div className="refresh-icon">
@@ -82,6 +78,9 @@ const RefreshIndicator = ({ lastRefreshed }) => {
       </div>
     </div>
   );
+
+  if (typeof document === 'undefined') return node;
+  return createPortal(node, document.body);
 };
 
 export default RefreshIndicator;

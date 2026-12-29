@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import "../styles/app-update-prompt.css";
 
 function AppUpdatePrompt() {
@@ -85,7 +86,7 @@ function AppUpdatePrompt() {
     window.location.reload();
   };
 
-  return (
+  const promptNode = (
     <div
       className="app-update-prompt"
       role="status"
@@ -120,6 +121,9 @@ function AppUpdatePrompt() {
       </div>
     </div>
   );
+
+  if (typeof document === "undefined") return promptNode;
+  return createPortal(promptNode, document.body);
 }
 
 export default AppUpdatePrompt;

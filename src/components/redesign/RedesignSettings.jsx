@@ -1150,7 +1150,7 @@ function RedesignSettings() {
             </button>
             <strong style={{ fontSize: 14, flex: 1, textAlign: "right" }}>{meta?.label}</strong>
           </div>
-          <div className="tt-scroll-area sub-enter-fwd" style={{ paddingBottom: 14 }}>
+          <div className="tt-scroll-area sub-enter-fwd">
             {renderSectionBody(daybreakSection)}
           </div>
         </>
@@ -1158,7 +1158,7 @@ function RedesignSettings() {
     }
 
     return (
-      <div className="tt-scroll-area sub-enter-back" style={{ paddingBottom: 14 }}>
+      <div className="tt-scroll-area sub-enter-back">
         <div className="tt-st-list">
           {SECTIONS.map((s) => (
             <button key={s.id} type="button" className="tt-st-row" onClick={() => setDaybreakSection(s.id)}>
@@ -1183,7 +1183,7 @@ function RedesignSettings() {
   const renderAccordions = () => (
     <div
       className={`tt-scroll-area tt-acc-list ${openAccordion ? "has-open" : ""}`}
-      style={{ display: "flex", flexDirection: "column", gap: appStyle === "sage" ? 9 : 0, paddingBottom: 14 }}
+      style={{ display: "flex", flexDirection: "column", gap: appStyle === "sage" ? 9 : 0 }}
     >
       {SECTIONS.map((s) => {
         const isOpen = openAccordion === s.id;
@@ -1234,7 +1234,7 @@ function RedesignSettings() {
             options={tabs}
           />
         </div>
-        <div key={slateTab} className="tt-scroll-area sub-enter-fade" style={{ paddingBottom: 14 }}>
+        <div key={slateTab} className="tt-scroll-area sub-enter-fade">
           {renderSectionBody(slateTab)}
         </div>
       </>

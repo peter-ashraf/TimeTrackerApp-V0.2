@@ -228,6 +228,54 @@ function App() {
     };
   }, [isAuthenticated, isAppLoading, authLoading]);
 
+  // Dynamic feathered scroll-edge flags on inner .tt-scroll-area containers:
+  // Keeps top item 100% crisp at rest (scrollTop <= 2) and softly feathers top/bottom
+  // edges only when content actually extends past that edge.
+  useEffect(() => {
+    if (typeof document === "undefined") return undefined;
+    const shell = containerRef.current;
+    if (!shell) return undefined;
+
+    const updateEl = (el) => {
+      if (!el) return;
+      const hasOverflow = el.scrollHeight > el.clientHeight + 2;
+      const fadeTop = hasOverflow && el.scrollTop > 2;
+      const fadeBottom = hasOverflow && el.scrollTop + el.clientHeight < el.scrollHeight - 2;
+      if (fadeTop) el.setAttribute("data-fade-top", "on");
+      else el.removeAttribute("data-fade-top");
+      if (fadeBottom) el.setAttribute("data-fade-bottom", "on");
+      else el.removeAttribute("data-fade-bottom");
+    };
+
+    const syncAll = () => {
+      shell.querySelectorAll(".tt-scroll-area").forEach(updateEl);
+    };
+
+    const onScrollCapture = (e) => {
+      const target = e.target;
+      if (target instanceof Element && target.classList.contains("tt-scroll-area")) {
+        updateEl(target);
+      }
+    };
+
+    let rafId = requestAnimationFrame(syncAll);
+    const mo = new MutationObserver(() => {
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(syncAll);
+    });
+    mo.observe(shell, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+
+    shell.addEventListener("scroll", onScrollCapture, { capture: true, passive: true });
+    window.addEventListener("resize", syncAll, { passive: true });
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      mo.disconnect();
+      shell.removeEventListener("scroll", onScrollCapture, { capture: true });
+      window.removeEventListener("resize", syncAll);
+    };
+  }, [currentView, appStyle, isAuthenticated, isAppLoading]);
+
   const handleViewChange = useCallback((newView) => {
     if (!newView || newView === prevViewRef.current) return;
     const prevIdx = VIEW_ORDER[prevViewRef.current] ?? 0;
